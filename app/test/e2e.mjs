@@ -85,13 +85,16 @@ await step("copia de seguridad", async () => {
 
 await step("modo oscuro", async () => {
   await sh("cmd uimode night yes"); await wait(2500);
-  check("pasa a oscuro con la app abierta", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+  await wait(1500);
+  check("pasa a oscuro con la app abierta", await page.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number); return r + g + b < 200; }), await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+  await shot("oscuro-sin-reiniciar");
   await kill(); ({ page } = await launch());
-  check("abre en oscuro si el teléfono está en oscuro", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+  check("abre en oscuro si el teléfono está en oscuro", await page.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number); return r + g + b < 200; }), await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
   await shot("modo-oscuro");
   await kill();
   await sh("cmd uimode night no"); await wait(1500);
-  ({ page } = await launch());
+  ({ page } = await launch()); await wait(1500);
+  check("vuelve a abrir en claro", await page.evaluate(() => { const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number); return r + g + b > 500; }));
 });
 
 await step("negocio y pantallas", async () => {

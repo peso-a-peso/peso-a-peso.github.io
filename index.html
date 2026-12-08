@@ -2684,7 +2684,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.5 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.6 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3610,13 +3610,17 @@ const STYLES = [["bordo", "Bordó", "#5c1524", "#efdcb6"], ["aurora", "Aurora", 
 const styleOpts = () => `<div class="styles" role="group" aria-label="Estilo">${STYLES.map(([k, l, bg, ink]) => `<button type="button" class="style-opt" style="--sw:${bg};--sw-ink:${ink}" data-a="style" data-v="${k}" aria-pressed="${(S.settings.style || "bordo") === k}"><i></i>${l}</button>`).join("")}</div>`;
 const accentDots = () => `<div class="accents" role="group" aria-label="Color de la app">${ACCENTS.map(([k, l, a, c]) => `<button type="button" class="accent-dot" style="--c1:${a};--c2:${c}" data-a="accent" data-v="${k}" aria-pressed="${(S.settings.accent || "emerald") === k}" aria-label="${l}" title="${l}">${ico("check")}</button>`).join("")}</div>`;
 const eyeBtn = () => `<button class="eye" data-a="hide" aria-label="${S.settings.hide ? "Mostrar montos" : "Ocultar montos"}">${ico(S.settings.hide ? "eyeOff" : "eye")}</button>`;
+/* En la app de Android, el teléfono avisa cuando pasa a claro u oscuro (el navegador interno no siempre se entera solo) */
+let SYS_DARK = null;
+window.addEventListener("sysdark", e => { SYS_DARK = !!e.detail; applyTheme(); });
 function applyTheme() {
   const th = S.settings.theme;
-  if (th === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = th;
+  if (th === "auto") { if (SYS_DARK === null) document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = SYS_DARK ? "dark" : "light"; }
+  else document.documentElement.dataset.theme = th;
   document.documentElement.removeAttribute("data-accent");
   document.documentElement.dataset.style = S.settings.style || "bordo";
   document.documentElement.toggleAttribute("data-hide", !!S.settings.hide);
-  const dark = th === "dark" || (th === "auto" && darkMQ.matches);
+  const dark = th === "dark" || (th === "auto" && (SYS_DARK ?? darkMQ.matches));
   if (P.StatusBar) try { P.StatusBar.setStyle({ style: dark ? "DARK" : "LIGHT" }); } catch {}
 }
 darkMQ.addEventListener && darkMQ.addEventListener("change", applyTheme);

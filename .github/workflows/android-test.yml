@@ -74,6 +74,7 @@ jobs:
           zip -q capturas.zip *.png || true
           gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Prueba en Android" --notes "Resultados de la prueba automática en un Android virtual."
           gzip -kf logcat-completo.txt 2>/dev/null || true
-          files=""; for f in results.json capturas.zip logcat.txt logcat-completo.txt.gz; do [ -f "$f" ] && files="$files $f"; done
+          [ -d anr ] && zip -qr anr.zip anr || true
+          files=""; for f in results.json capturas.zip logcat.txt logcat-completo.txt.gz anr.zip; do [ -f "$f" ] && files="$files $f"; done
           gh release upload android-test $files --clobber
           gh release edit android-test --notes "Prueba del $(date -u +%F) sobre ${GITHUB_SHA::7}. results.json tiene cada paso; capturas.zip las pantallas."

@@ -31,7 +31,15 @@ async function launch() {
 let anrs = 0;
 async function anr() {
   const w = await sh("dumpsys window | grep -c 'Application Not Responding' || true");
-  if (+w > 0) { anrs++; await shot("cartel-no-responde"); try { await dev.tap({ text: "Wait" }, { timeout: 3000 }); } catch { try { await dev.tap({ text: "Esperar" }, { timeout: 2000 }); } catch { await sh("input keyevent 4"); } } await wait(1500); }
+  if (+w > 0) {
+    anrs++; await shot("cartel-no-responde");
+    // Buscar el botón "Wait" en la pantalla y tocarlo por coordenadas
+    await sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1");
+    const xml = await sh("cat /sdcard/ui.xml");
+    const m = xml.match(/text="(?:Wait|Esperar)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (m) await sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`); else await sh("input keyevent 4");
+    await wait(2000);
+  }
 }
 // Atrás "de verdad": si el teclado está abierto, Android primero lo cierra
 async function back() { await anr(); if (/mInputShown=true/.test(await sh("dumpsys input_method | grep mInputShown"))) { await sh("input keyevent 4"); await wait(700); } await sh("input keyevent 4"); }

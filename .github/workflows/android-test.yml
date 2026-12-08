@@ -3,6 +3,7 @@ name: Prueba en Android
 # Instala la app en un Android virtual, la usa como una persona (anotar, cerrar y volver a abrir,
 # botón atrás, copia de seguridad, modo oscuro, 30 mil movimientos) y saca capturas.
 # Resultados: https://github.com/peso-a-peso/peso-a-peso.github.io/releases/tag/android-test
+# Si el Android virtual no arranca (pasa a veces en GitHub), volver a correrla.
 on:
   push:
     branches: [main]

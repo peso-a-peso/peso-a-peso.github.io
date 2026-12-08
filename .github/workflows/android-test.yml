@@ -55,6 +55,20 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Probar en Android 14
+        id: intento1
+        continue-on-error: true
+        timeout-minutes: 32
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash app/test/run.sh
+
+      - name: Probar en Android 14 (segundo intento, si el primero no arrancó)
+        if: steps.intento1.outcome == 'failure' && hashFiles('app/test/e2e-out/results.json') == ''
         timeout-minutes: 32
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -78,3 +92,10 @@ jobs:
           files=""; for f in results.json capturas.zip logcat.txt logcat-completo.txt.gz anr.zip; do [ -f "$f" ] && files="$files $f"; done
           gh release upload android-test $files --clobber
           gh release edit android-test --notes "Prueba del $(date -u +%F) sobre ${GITHUB_SHA::7}. results.json tiene cada paso; capturas.zip las pantallas."
+
+      - name: Resultado final
+        run: |
+          f=app/test/e2e-out/results.json
+          [ -f "$f" ] || { echo "La prueba no llegó a correr"; exit 1; }
+          if grep -q '"ok": false' "$f"; then echo "Hay pasos que fallaron (ver results.json)"; exit 1; fi
+          echo "Todos los pasos pasaron"

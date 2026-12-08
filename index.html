@@ -9,6 +9,19 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5c1524">
+<meta name="apple-mobile-web-app-title" content="Peso a Peso">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Peso a Peso">
+<meta property="og:title" content="Peso a Peso · tus cuentas claras, peso a peso">
+<meta property="og:description" content="Anotá tus gastos en un toque, mirá cuánto podés gastar hoy y llevá la caja de tu negocio. Gratis y tus datos quedan en tu teléfono.">
+<meta property="og:url" content="https://peso-a-peso.github.io/">
+<meta property="og:image" content="https://peso-a-peso.github.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Peso a Peso: anotá tus gastos, mirá cuánto podés gastar hoy y llevá la caja de tu negocio. Tus datos quedan en tu teléfono.">
 <style>
   @font-face { font-family: "Fraunces"; src: url("fonts/fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -1092,6 +1105,7 @@
 
   /* 6.8.1: aviso para no perder datos */
   .store-tip { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
+  .store-tip a.btn { text-decoration: none; }
   .store-tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   .store-tip.warn-tip { border-color: color-mix(in srgb, var(--neg) 45%, var(--line)); background: color-mix(in srgb, var(--neg) 7%, var(--surface)); }
 
@@ -1337,6 +1351,14 @@ const Cap = window.Capacitor;
 const UA = navigator.userAgent || "";
 const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IN_APP = [["FBAN", "Facebook"], ["FBAV", "Facebook"], ["Instagram", "Instagram"], ["WhatsApp", "WhatsApp"], ["Telegram", "Telegram"], ["Line/", "Line"], ["Twitter", "X"], ["TikTok", "TikTok"], ["musical_ly", "TikTok"], ["Snapchat", "Snapchat"], ["LinkedInApp", "LinkedIn"], ["GSA/", "la app de Google"]].reduce((f, [k, n]) => f || (UA.includes(k) ? n : ""), "");
+const IS_ANDROID = /Android/i.test(UA);
+const APK_URL = "https://github.com/peso-a-peso/peso-a-peso.github.io/releases/download/android/PesoAPeso.apk";
+/* En la compu, Chrome y Edge avisan que se puede instalar: guardamos ese aviso para mostrar nuestro propio botón */
+let INSTALL_EVT = null;
+if (!IS_IOS && !IS_ANDROID) {
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; if ($("#screen") && R.tab === "home") render(); });
+  window.addEventListener("appinstalled", () => { INSTALL_EVT = null; if ($("#screen")) render(); });
+}
 const STANDALONE = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 let storeTipHidden = false;
 function storeBanner() {
@@ -1348,6 +1370,13 @@ function storeBanner() {
     <p class="note">En iPhone, así tus datos quedan bien guardados (igual, hacé una copia de vez en cuando). Abrí esta página en la app Safari, tocá Compartir <span aria-hidden="true">(□↑)</span> y después “Agregar a inicio”. Desde ahí, abrila siempre desde el ícono.</p>
     <p class="note" style="margin-top:6px">Si abriste el link desde WhatsApp, Mensajes u otra app, lo que anotes puede borrarse al cerrar.</p>
     <div class="sheet-foot" style="margin-top:12px"><button class="btn" data-a="copylink">Copiar el link</button><button class="btn" data-a="iostipoff">Ya lo hice</button></div></section>`;
+  if (IS_ANDROID && !S.settings.apkTipOff) return `<section class="card store-tip"><b>Bajá la app para Android</b>
+    <p class="note">Instalada, tus datos quedan mejor guardados y te llegan los recordatorios. Al terminar de bajar, abrí el archivo y tocá “Instalar” (si Android pide permiso, tocá “Permitir de esta fuente”).</p>
+    <p class="note" style="margin-top:6px">¿Ya anotaste cosas acá? Pasalas con Ajustes → Copia de seguridad.</p>
+    <div class="sheet-foot" style="margin-top:12px"><a class="btn primary" href="${APK_URL}" download>Bajar la app</a><button class="btn" data-a="apktipoff">Seguir en la web</button></div></section>`;
+  if (INSTALL_EVT && !S.settings.pcTipOff) return `<section class="card store-tip"><b>Instalala en esta compu</b>
+    <p class="note">Queda como un programa más, con su ícono, y funciona sin internet. Tus datos quedan en esta compu.</p>
+    <div class="sheet-foot" style="margin-top:12px"><button class="btn primary" data-a="pcinstall">Instalar</button><button class="btn" data-a="pctipoff">Ahora no</button></div></section>`;
   return "";
 }
 if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(() => {}); } catch {} }
@@ -2655,7 +2684,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.4 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.5 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3662,6 +3691,9 @@ document.addEventListener("click", async e => {
     case "sample": loadSample(); break;
     case "copylink": try { await navigator.clipboard.writeText(location.origin + location.pathname); toast("Link copiado. Pegalo en " + (IS_IOS ? "Safari" : "Chrome")); } catch { toast(location.origin + location.pathname); } break;
     case "iostipoff": S.settings.iosTipOff = true; save(); render(); break;
+    case "apktipoff": S.settings.apkTipOff = true; save(); render(); break;
+    case "pctipoff": S.settings.pcTipOff = true; save(); render(); break;
+    case "pcinstall": if (INSTALL_EVT) { const ev = INSTALL_EVT; INSTALL_EVT = null; ev.prompt(); try { await ev.userChoice; } catch {} render(); } break;
     case "homeok": S.settings.seenHome2 = true; save(); render(); haptic(); break;
     case "homeall": S.settings.homeOff = []; S.settings.seenHome2 = true; save(); render(); toast("Ahora ves todo en Inicio"); break;
     case "homereset": delete S.settings.homeOff; S.settings.seenHome2 = true; save(); render(); toast("Volviste al Inicio simple"); break;

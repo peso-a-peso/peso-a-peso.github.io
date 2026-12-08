@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.pesoapeso",
+  "appName": "Peso a Peso",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f3ece2" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#5c1524", "showSpinner": false },
+    "LocalNotifications": { "iconColor": "#5c1524" }
+  }
+}

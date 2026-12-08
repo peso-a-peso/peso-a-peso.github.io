@@ -748,7 +748,7 @@
      ===================================================================== */
   :root[data-style="bordo"] {
     --display: "Fraunces", Georgia, "Times New Roman", serif;
-    --bg: #f3ece2; --surface: #fbf8f3; --raised: #ffffff; --ink: #2a1418; --ink-2: #5b4043; --muted: #8d7771;
+    --bg: #f3ece2; --surface: #fbf8f3; --raised: #ffffff; --ink: #2a1418; --ink-2: #5b4043; --muted: #7a645e;
     --line: #e4d9cb; --line-soft: #ede4d8; --track: #eae0d2;
     --pos: #3d7a55; --neg: #c2452f; --warn: #a87420;
     --accent: #6e1a2c; --accent-ink: #f7efe4; --accent-soft: #f2e1df;
@@ -1524,7 +1524,7 @@ function migrateV1(o) {
 }
 const Store = {
   async get(k) { if (P.Preferences) return (await P.Preferences.get({ key: k })).value; try { return localStorage.getItem(k); } catch { return null; } },
-  async set(k, v) { if (P.Preferences) return P.Preferences.set({ key: k, value: v }); try { localStorage.setItem(k, v); } catch {} },
+  async set(k, v) { if (P.Preferences) return P.Preferences.set({ key: k, value: v }); try { localStorage.setItem(k, v); } catch (e) { console.warn(e); if (!Store.warned) { Store.warned = true; setTimeout(() => toast("No se pudo guardar: el teléfono no tiene espacio para la app. Guardá una copia de seguridad ya."), 300); } } },
 };
 /* Lee cualquier versión guardada (o de una copia) y la deja en v3 */
 function upgrade(data) {
@@ -1660,7 +1660,7 @@ function barChart({ labels, series, hi = -1, H = 170, action = "" }) {
     if (n <= 12 || i % 2 === 0) s += `<text class="ax ${i === hi ? "axb" : ""}" x="${cx}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`;
     s += `</g>`;
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras: ${esc(labels.join(", "))}">${s}</svg>`;
 }
 function niceMax(v) { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
 function donut(parts, total, label) {
@@ -2643,7 +2643,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.2 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.3 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },

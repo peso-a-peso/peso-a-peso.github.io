@@ -1465,14 +1465,15 @@ const OLD_COLORS = {"#c8963e": "#b8924a", "#d07a4f": "#bd7550", "#b0502a": "#a95
 Object.assign(OLD_COLORS, {"#e5a23a": "#b8924a", "#ec7a43": "#bd7550", "#e0503f": "#a9564a", "#e2668c": "#ad6f7f", "#bf55a6": "#8f5f86", "#8c5fd8": "#76669f", "#5b6ee8": "#5d6ea3", "#3b82d0": "#4f7698", "#1fa6c9": "#4a8590", "#14a39a": "#4a8579", "#1f9d64": "#4f7f61", "#76b043": "#7b8f5c", "#a6a13a": "#8c8752", "#c08a4c": "#9c8466", "#8f6a52": "#7e6a5c", "#7c8696": "#7d8189", "#56606f": "#5a5f68"});
 const newColor = c => OLD_COLORS[String(c).toLowerCase()] || c;
 function sanitizeBook(b) {
-  const num = v => (typeof v === "number" && isFinite(v) ? Math.round(v * 100) / 100 : 0);
+  const num = v => { if (typeof v === "string") v = parseFloat(v); return typeof v === "number" && isFinite(v) ? Math.min(MAX_AMT, Math.round(v * 100) / 100) : 0; };
   const str = (v, n = 80) => String(v ?? "").slice(0, n);
   const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : today();
   const pay = v => PAY.some(p => p[0] === v) ? v : "";
   const out = { id: str(b.id, 40) || uid(), name: str(b.name, 40) || "Personal", kind: b.kind === "business" ? "business" : "personal", rubro: null, float: b.float > 0 ? num(b.float) : null };
   out.rubro = out.kind === "business" ? (RUBROS[b.rubro] ? b.rubro : "other") : null;
   out.cats = (b.cats || []).filter(c => c && c.id).map(c => ({ id: str(c.id, 40), type: c.type === "income" ? "income" : "expense", name: str(c.name, 28) || "Categoría", icon: IC[c.icon] ? c.icon : "dots", color: HEX.test(c.color) ? newColor(c.color) : "#7d8189", budget: c.budget > 0 ? num(c.budget) : null }));
-  out.tx = (b.tx || []).filter(t => t && t.amount > 0).map(t => ({ id: str(t.id, 40) || uid(), type: t.type === "income" ? "income" : "expense", amount: num(t.amount), date: date(t.date), catId: str(t.catId, 40), desc: str(t.desc), tags: (Array.isArray(t.tags) ? t.tags : []).map(g => str(g, 24)).filter(Boolean), pay: pay(t.pay), ...(/^\d{2}:\d{2}$/.test(t.time) ? { time: t.time } : {}), ...(Array.isArray(t.items) && t.items.length ? { items: t.items.slice(0, 60).map(i => ({ pid: str(i.pid, 40), name: str(i.name, 40) || "Producto", q: Math.max(1, Math.min(999, parseInt(i.q) || 1)), price: num(i.price) })) } : {}), ...(t.recId ? { recId: str(t.recId, 40) } : {}), ...(t.inst && t.inst.g && t.inst.n > 1 ? { inst: { g: str(t.inst.g, 40), i: Math.max(1, Math.min(60, parseInt(t.inst.i) || 1)), n: Math.min(60, parseInt(t.inst.n) || 2) } } : {}) }));
+  const srcTx = (b.tx || []).filter(t => t && num(t.amount) > 0);
+  out.tx = srcTx.map(t => ({ id: str(t.id, 40) || uid(), type: t.type === "income" ? "income" : "expense", amount: num(t.amount), date: date(t.date), catId: str(t.catId, 40), desc: str(t.desc), tags: (Array.isArray(t.tags) ? t.tags : []).map(g => str(g, 24)).filter(Boolean), pay: pay(t.pay), ...(/^\d{2}:\d{2}$/.test(t.time) ? { time: t.time } : {}), ...(Array.isArray(t.items) && t.items.length ? { items: t.items.slice(0, 60).map(i => ({ pid: str(i.pid, 40), name: str(i.name, 40) || "Producto", q: Math.max(1, Math.min(999, parseInt(i.q) || 1)), price: num(i.price) })) } : {}), ...(t.recId ? { recId: str(t.recId, 40) } : {}), ...(t.inst && t.inst.g && t.inst.n > 1 ? { inst: { g: str(t.inst.g, 40), i: Math.max(1, Math.min(60, parseInt(t.inst.i) || 1)), n: Math.min(60, parseInt(t.inst.n) || 2) } } : {}) }));
   out.rec = (b.rec || []).filter(r => r && r.amount > 0).map(r => ({ id: str(r.id, 40), type: r.type === "income" ? "income" : "expense", amount: num(r.amount), catId: str(r.catId, 40), desc: str(r.desc), pay: pay(r.pay), day: Math.min(31, Math.max(1, parseInt(r.day) || 1)), start: /^\d{4}-\d{2}$/.test(r.start) ? r.start : ym(today()), skip: (Array.isArray(r.skip) ? r.skip : []).filter(m => /^\d{4}-\d{2}$/.test(m)) }));
   out.goals = (b.goals || []).filter(g => g && g.id).map(g => ({ id: str(g.id, 40), name: str(g.name, 40) || "Meta", target: num(g.target), saved: num(g.saved), icon: IC[g.icon] ? g.icon : "star", color: HEX.test(g.color) ? newColor(g.color) : "#4f7f61", deadline: /^\d{4}-\d{2}-\d{2}$/.test(g.deadline) ? g.deadline : "" }));
   out.debts = (b.debts || []).filter(d => d && d.amount > 0).map(d => ({ id: str(d.id, 40) || uid(), dir: d.dir === "out" ? "out" : "in", who: str(d.who, 40) || "Sin nombre", amount: num(d.amount), paid: Math.min(num(d.amount), num(d.paid)), date: date(d.date), due: /^\d{4}-\d{2}-\d{2}$/.test(d.due) ? d.due : "", note: str(d.note, 120), phone: str(d.phone, 24).replace(/[^\d+]/g, "") }));
@@ -1488,7 +1489,7 @@ function sanitizeBook(b) {
   out.accts = (b.accts || []).filter(a => a && a.id).slice(0, 20).map(a => ({ id: str(a.id, 40), name: str(a.name, 30) || "Cuenta", kind: ACCT_KINDS.some(k => k[0] === a.kind) ? a.kind : "bank", initial: num(a.initial), pays: (Array.isArray(a.pays) ? a.pays : []).filter(p => PAY.some(x => x[0] === p) && p !== "credit"), color: HEX.test(a.color) ? a.color : "#4f7698", since: date(a.since), excl: (Array.isArray(a.excl) ? a.excl : []).slice(0, 300).map(x => str(x, 40)) }));
   const aIds = new Set(out.accts.map(a => a.id));
   out.moves = (b.moves || []).filter(m => m && m.amount > 0 && aIds.has(m.from) && aIds.has(m.to)).map(m => ({ id: str(m.id, 40) || uid(), date: date(m.date), from: m.from, to: m.to, amount: num(m.amount) }));
-  out.tx.forEach((t, i) => { const o = (b.tx || []).filter(x => x && x.amount > 0)[i] || {}; if (o.acct && aIds.has(o.acct)) t.acct = o.acct; if (o.fx && o.fx.amt > 0 && o.fx.rate > 0) t.fx = { cur: "USD", amt: num(o.fx.amt), rate: num(o.fx.rate) }; });
+  out.tx.forEach((t, i) => { const o = srcTx[i] || {}; if (o.acct && aIds.has(o.acct)) t.acct = o.acct; if (o.fx && o.fx.amt > 0 && o.fx.rate > 0) t.fx = { cur: "USD", amt: num(o.fx.amt), rate: num(o.fx.rate) }; });
   out.usd = (b.usd || []).filter(x => x && typeof x.amt === "number" && x.amt !== 0 && x.rate > 0).slice(0, 2000).map(x => ({ id: str(x.id, 40) || uid(), date: date(x.date), amt: num(x.amt), rate: num(x.rate), note: str(x.note, 40) }));
   if (!out.cats.some(c => c.type === "expense") || !out.cats.some(c => c.type === "income")) out.cats = [...out.cats, ...defaultCats(out.rubro).filter(d => !out.cats.some(c => c.type === d.type))];
   return out;
@@ -1526,6 +1527,8 @@ const Store = {
   async get(k) { if (P.Preferences) return (await P.Preferences.get({ key: k })).value; try { return localStorage.getItem(k); } catch { return null; } },
   async set(k, v) { if (P.Preferences) return P.Preferences.set({ key: k, value: v }); try { localStorage.setItem(k, v); } catch (e) { console.warn(e); if (!Store.warned) { Store.warned = true; setTimeout(() => toast("No se pudo guardar: el teléfono no tiene espacio para la app. Guardá una copia de seguridad ya."), 300); } } },
 };
+/* Monto máximo de un movimiento: 999 mil millones. Más que eso es un error de tipeo y rompe las cuentas. */
+const MAX_AMT = 999999999999;
 /* Lee cualquier versión guardada (o de una copia) y la deja en v3 */
 function upgrade(data) {
   if (data && data.version === 3 && Array.isArray(data.books)) return hydrate(sanitize(normalize(data)));
@@ -1534,13 +1537,22 @@ function upgrade(data) {
   return null;
 }
 async function load() {
-  try { const raw = await Store.get(KEY); if (raw) { const s = upgrade(JSON.parse(raw)); if (s) return s; } } catch (e) { console.warn(e); }
+  let raw = null;
+  try { raw = await Store.get(KEY); } catch (e) { console.warn(e); LOAD_FAIL = "read"; return freshState(); }
+  if (raw) {
+    try { const s = upgrade(JSON.parse(raw)); if (s) return s; } catch (e) { console.warn(e); }
+    /* Hay algo guardado pero no se puede leer: lo dejamos a salvo aparte antes de empezar de cero */
+    try { if (!(await Store.get(KEY + ".rescate"))) await Store.set(KEY + ".rescate", raw); } catch {}
+    LOAD_FAIL = "bad";
+  }
   try { const v1 = JSON.parse(localStorage.getItem("cuentasclaras.v1")); if (v1 && Array.isArray(v1.tx)) return migrateV1(v1); } catch {}
   try { const old = JSON.parse(localStorage.getItem("gastos.tx")); if (Array.isArray(old) && old.length) return migrateV1({ tx: old, currency: JSON.parse(localStorage.getItem("gastos.currency") || '"EUR"') }); } catch {}
   return freshState();
 }
 let S = freshState();
-const save = () => Store.set(KEY, JSON.stringify(S));
+/* "read": el teléfono no dejó leer los datos (no se guarda nada para no pisarlos); "bad": estaban dañados y quedaron a salvo aparte */
+let LOAD_FAIL = "";
+const save = () => LOAD_FAIL === "read" ? undefined : Store.set(KEY, JSON.stringify(S));
 const restore = snap => { S = hydrate(JSON.parse(snap)); };
 
 const BIZ = () => S.book.kind === "business";
@@ -2643,7 +2655,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.3 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.4 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3069,6 +3081,7 @@ function saveTx(more) {
   readTxForm();
   const amount = parseAmount(TX.amount);
   if (!(amount > 0)) { $("#txErr").textContent = "Escribí un monto mayor que cero."; haptic("error"); $("#txAmount").focus(); return; }
+  if (amount > MAX_AMT) { $("#txErr").textContent = "Ese monto es demasiado grande. Revisá los ceros."; haptic("error"); $("#txAmount").focus(); return; }
   if (!TX.date) { $("#txErr").textContent = "Elegí una fecha."; return; }
   let data = { type: TX.type, amount, date: TX.date, catId: TX.catId, desc: TX.desc.trim(), tags: TX.tags, pay: TX.pay || "" };
   if (TX.fxOn) {
@@ -3777,7 +3790,8 @@ document.addEventListener("change", e => {
   else if (t.id === "lockAfter") { S.settings.lock.after = +t.value; save(); }
   else if (t.dataset.budget) {
     const c = S.cats.find(x => x.id === t.dataset.budget), b = parseAmount(t.value);
-    c.budget = b > 0 ? b : null; t.value = amtStr(c.budget); save();
+    if (!c) return;
+    c.budget = b > 0 ? Math.min(MAX_AMT, b) : null; t.value = amtStr(c.budget); save();
   }
 });
 document.addEventListener("input", e => {
@@ -4068,6 +4082,7 @@ function quickSave() {
   const el = $("#qIn"); if (!el) return;
   const q = parseQuick(el.value);
   if (!(q.amount > 0)) { toast("Sumá un monto, por ejemplo: super 12500"); haptic("error"); el.focus(); return; }
+  if (q.amount > MAX_AMT || (q.fx && q.amount * q.fx.rate > MAX_AMT)) { toast("Ese monto es demasiado grande. Revisá los ceros."); haptic("error"); el.focus(); return; }
   if (q.usdNoRate) { openQuickFull(q); return; }
   const snap = JSON.stringify(S);
   let data = { type: q.type, amount: q.amount, date: q.date, catId: q.catId, desc: q.desc, tags: q.tags, pay: q.pay || "" };
@@ -5684,6 +5699,13 @@ document.querySelectorAll("[data-ic]").forEach(s => s.outerHTML = ico(s.dataset.
   syncNotifications();
   fxMaybe();
   if (P.SplashScreen) setTimeout(() => P.SplashScreen.hide().catch(() => {}), 150);
+  /* Si la app está abierta en otra ventana o pestaña (compu), tomar lo que guardó la otra para no pisarlo */
+  window.addEventListener("storage", e => {
+    if (e.key !== KEY || !e.newValue || NATIVE) return;
+    try { const s = upgrade(JSON.parse(e.newValue)); if (s) { S = s; if (!document.querySelector("dialog[open]")) render(); } } catch (err) { console.warn(err); }
+  });
+  if (LOAD_FAIL === "read") setTimeout(() => toast("No pudimos leer tus datos. Cerrá la app del todo y volvé a abrirla; no se borró nada."), 900);
+  if (LOAD_FAIL === "bad") setTimeout(() => toast("Tus datos guardados estaban dañados y no se pudieron leer. Si tenés una copia de seguridad, importala desde Ajustes."), 900);
 })();
 </script>
 <script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>

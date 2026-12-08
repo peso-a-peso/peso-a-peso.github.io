@@ -1,0 +1,115 @@
+// Prueba de Peso a Peso instalada en un Android de verdad (virtual).
+// Maneja la app desde adentro de su WebView y saca capturas. Deja todo en e2e-out/.
+import { _android as android } from "playwright-core";
+import fs from "fs";
+
+const PKG = "io.github.pesoapeso", ACT = `${PKG}/.MainActivity`, OUT = "e2e-out";
+fs.mkdirSync(OUT, { recursive: true });
+const res = [], errs = [];
+const check = (step, pass, detail) => { res.push({ step, ok: !!pass, detail }); console.log(pass ? "OK   " : "FALLA", step, detail === undefined ? "" : JSON.stringify(detail)); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const [dev] = await android.devices();
+const sh = async c => (await dev.shell(c)).toString().trim();
+let n = 0;
+const shot = async name => { try { await dev.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png` }); } catch (e) { console.log("captura", e.message); } };
+
+async function launch() {
+  const t0 = Date.now();
+  await sh(`am start -W -n ${ACT}`);
+  const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });
+  const page = await wv.page();
+  page.on("pageerror", e => errs.push(e.message));
+  page.on("console", m => { if (m.type() === "error" && !/net::|Failed to load|dolarapi|bluelytics|argentinadatos/i.test(m.text())) errs.push("console: " + m.text()); });
+  await page.waitForFunction(() => typeof S === "object" && document.querySelector("#screen") && document.querySelector("#screen").children.length, null, { timeout: 60000 });
+  const ms = Date.now() - t0;
+  await wait(1500);
+  return { page, ms };
+}
+async function kill() { await sh(`am force-stop ${PKG}`); await wait(2000); }
+async function step(name, fn) { try { await fn(); } catch (e) { check(name, false, "se cortó: " + e.message.slice(0, 300)); } }
+
+let page, ms;
+await step("arranque", async () => {
+  ({ page, ms } = await launch());
+  const info = await page.evaluate(() => ({ nativo: NATIVE, plataforma: PLATFORM, preferencias: !!P.Preferences, archivos: !!P.Filesystem, compartir: !!P.Share, notificaciones: !!P.LocalNotifications, version: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] }));
+  check("abre como app instalada", info.nativo && info.plataforma === "android" && info.preferencias, { ...info, msHastaVerse: ms });
+  check("muestra la bienvenida la primera vez", await page.evaluate(() => !$("#onb").hidden));
+  await shot("bienvenida");
+});
+
+await step("anotar", async () => {
+  await page.evaluate(() => { Object.assign(S.settings, { onboarded: true, seen66: true, seen67: true, seenHome2: true }); $("#onb").hidden = true; save(); render(); });
+  await wait(800); await shot("inicio-vacio");
+  await page.fill("#qIn", "super 12500"); await page.press("#qIn", "Enter"); await wait(1200);
+  await page.fill("#qIn", "me pagaron 80 mil"); await page.press("#qIn", "Enter"); await wait(1200);
+  const tx = await page.evaluate(() => S.book.tx.map(t => [t.type, t.amount]));
+  check("anotar rápido con el teclado", tx.length === 2 && tx.some(t => t[0] === "expense" && t[1] === 12500) && tx.some(t => t[0] === "income" && t[1] === 80000), tx);
+  await shot("dos-anotados");
+  const stored = await page.evaluate(async () => ((await P.Preferences.get({ key: KEY })).value || "").length);
+  check("se guarda en el almacenamiento de la app", stored > 100, { bytes: stored });
+});
+
+await step("cerrar del todo y volver a abrir", async () => {
+  await kill();
+  ({ page, ms } = await launch());
+  const st = await page.evaluate(() => ({ movimientos: S.book.tx.length, bienvenida: !$("#onb").hidden }));
+  check("los datos siguen después de cerrar la app", st.movimientos === 2 && !st.bienvenida, { ...st, msHastaVerse: ms });
+  await shot("despues-de-cerrar");
+});
+
+await step("botón atrás", async () => {
+  await page.evaluate(() => openTx(null, { type: "expense" })); await wait(800); await shot("formulario-abierto");
+  await sh("input keyevent 4"); await wait(900);
+  check("atrás cierra el formulario", await page.evaluate(() => !document.querySelector("dialog[open]")));
+  await page.evaluate(() => { R = { tab: "stats", sub: null }; render(); }); await wait(500);
+  await sh("input keyevent 4"); await wait(900);
+  check("atrás vuelve al inicio", await page.evaluate(() => R.tab === "home"));
+  await sh("input keyevent 4"); await wait(1500);
+  const focus = await sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2");
+  check("atrás en el inicio minimiza la app", !focus.includes(`${PKG}/`) || /Launcher|launcher/.test(focus), focus.slice(0, 160));
+  ({ page } = await launch());
+  check("al volver sigue todo", (await page.evaluate(() => S.book.tx.length)) === 2);
+});
+
+await step("copia de seguridad", async () => {
+  await page.evaluate(() => { const b = document.createElement("button"); b.dataset.a = "expJson"; b.hidden = true; document.body.append(b); b.click(); });
+  await wait(3000); await shot("compartir-copia");
+  const files = await sh(`run-as ${PKG} ls cache`);
+  check("crea el archivo de copia y abre Compartir", /peso-a-peso-copia-.*\.json/.test(files), files.split("\n").filter(f => /copia/.test(f)));
+  await sh("input keyevent 4"); await wait(1200);
+});
+
+await step("modo oscuro", async () => {
+  await sh("cmd uimode night yes"); await wait(2500);
+  ({ page } = await launch());
+  check("respeta el modo oscuro del teléfono", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+  await shot("modo-oscuro");
+  await sh("cmd uimode night no"); await wait(1500);
+  ({ page } = await launch());
+});
+
+await step("negocio y pantallas", async () => {
+  await page.evaluate(() => { sampleState(); const biz = newBook("business", "Mi local", "food"); S.books.push(biz); S.active = biz.id; sampleState(); save(); });
+  await wait(1000);
+  for (const t of ["home", "tx", "stats", "settings"]) { await page.evaluate(t => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); R = { tab: t, sub: null }; render(); window.scrollTo(0, 0); }, t); await wait(700); await shot("negocio-" + t); }
+  const subs = await page.evaluate(async () => { const out = []; for (const s of Object.keys(SUBS)) { try { if (s === "group") GID = (S.groups[0] || {}).id; R = { tab: "settings", sub: s, from: "settings" }; render(); } catch (e) { out.push(s + ": " + e.message); } } R = { tab: "home", sub: null }; render(); return out; });
+  check("todas las pantallas se dibujan", !subs.length, subs);
+});
+
+await step("muchos datos", async () => {
+  const r = await page.evaluate(async () => {
+    const base = S.book.tx.slice(), out = [];
+    for (let i = 0; i < 30000; i++) { const t = base[i % base.length]; out.push({ ...t, id: "v" + i, date: new Date(Date.now() - (i % 1825) * 864e5).toISOString().slice(0, 10) }); }
+    S.book.tx = out; const a = performance.now(); await save(); return { msGuardar: Math.round(performance.now() - a), MB: +(JSON.stringify(S).length / 1048576).toFixed(1) };
+  });
+  await wait(2000); await kill();
+  ({ page, ms } = await launch());
+  const cnt = await page.evaluate(() => S.books.reduce((a, b) => a + b.tx.length, 0));
+  check("guarda y abre con 30 mil movimientos", cnt >= 30000, { ...r, msAbrir: ms, movimientos: cnt });
+  await shot("30-mil");
+});
+
+check("sin errores de la app en toda la prueba", !errs.length, [...new Set(errs)].slice(0, 20));
+fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ fecha: new Date().toISOString(), resultados: res }, null, 1));
+await dev.close();
+process.exit(res.every(r => r.ok) ? 0 : 1);

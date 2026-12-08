@@ -6,7 +6,8 @@ import fs from "fs";
 const PKG = "io.github.pesoapeso", ACT = `${PKG}/.MainActivity`, OUT = "e2e-out";
 fs.mkdirSync(OUT, { recursive: true });
 const res = [], errs = [];
-const check = (step, pass, detail) => { res.push({ step, ok: !!pass, detail }); console.log(pass ? "OK   " : "FALLA", step, detail === undefined ? "" : JSON.stringify(detail)); };
+const saveRes = () => fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ fecha: new Date().toISOString(), resultados: res }, null, 1));
+const check = (step, pass, detail) => { res.push({ step, ok: !!pass, detail }); saveRes(); console.log(pass ? "OK   " : "FALLA", step, detail === undefined ? "" : JSON.stringify(detail)); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const [dev] = await android.devices();
 const sh = async c => (await dev.shell(c)).toString().trim();
@@ -28,7 +29,11 @@ async function launch() {
 // Atrás "de verdad": si el teclado está abierto, Android primero lo cierra
 async function back() { if (/mInputShown=true/.test(await sh("dumpsys input_method | grep mInputShown"))) { await sh("input keyevent 4"); await wait(700); } await sh("input keyevent 4"); }
 async function kill() { await sh(`am force-stop ${PKG}`); await wait(2000); }
-async function step(name, fn) { try { await fn(); } catch (e) { check(name, false, "se cortó: " + e.message.slice(0, 300)); } }
+// Cada paso tiene 3 minutos como máximo: si algo se cuelga, queda anotado y seguimos
+async function step(name, fn) {
+  try { await Promise.race([fn(), new Promise((_, no) => setTimeout(() => no(new Error("tardó más de 3 minutos")), 180000))]); }
+  catch (e) { check(name, false, "se cortó: " + e.message.slice(0, 300)); await shot("trabado-" + name.replace(/\W+/g, "-")); }
+}
 
 let page, ms;
 await step("arranque", async () => {
@@ -121,6 +126,6 @@ await step("muchos datos", async () => {
 });
 
 check("sin errores de la app en toda la prueba", !errs.length, [...new Set(errs)].slice(0, 20));
-fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ fecha: new Date().toISOString(), resultados: res }, null, 1));
+saveRes();
 await dev.close();
 process.exit(res.every(r => r.ok) ? 0 : 1);

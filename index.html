@@ -31,7 +31,7 @@
   :root {
     --bg: #f2eee5; --surface: #faf8f3; --raised: #ffffff; --ink: #1d1c19; --ink-2: #45433d; --muted: #7c776c;
     --line: #dcd5c6; --line-soft: #e9e3d6; --accent: #24463a; --accent-ink: #f4f0e6;
-    --pos: #3b6a4e; --neg: #b0502a; --warn: #b8862a; --track: #e5dfd1;
+    --pos: #3b6a4e; --neg: #b0502a; --warn: #8f6116; --track: #e5dfd1;
     --serif: "Fraunces", Georgia, "Times New Roman", serif;
     --sans: "Geist", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
     --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -354,7 +354,7 @@
   :root {
     --bg: #f3f4f7; --surface: #ffffff; --raised: #ffffff; --ink: #0e1420; --ink-2: #3b4556; --muted: #6b7587;
     --line: #e3e6ec; --line-soft: #eef0f4; --track: #eceff3;
-    --pos: #128a5a; --neg: #d1453b; --warn: #b8770f;
+    --pos: #128a5a; --neg: #d1453b; --warn: #8f6116;
     --serif: var(--sans);
     --sh-1: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .04);
     --sh-2: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -12px rgba(16, 24, 40, .14);
@@ -528,7 +528,7 @@
   :root {
     --bg: #f7f6f3; --surface: #ffffff; --raised: #ffffff; --ink: #121212; --ink-2: #3d3d3a; --muted: #77756f;
     --line: #e6e3dc; --line-soft: #efede8; --track: #efede8;
-    --pos: #2f7a55; --neg: #b8483a; --warn: #a8741c;
+    --pos: #2f7a55; --neg: #b8483a; --warn: #8f6116;
     --accent: #121212; --accent-ink: #ffffff; --accent-soft: #efede8;
     --hero-bg: transparent; --hero-ink: var(--ink); --hero-mut: var(--muted); --hero-line: var(--line); --hero-pos: var(--pos); --hero-neg: var(--neg);
     --r-card: 16px; --sh-1: none; --sh-2: none; --sh-3: 0 24px 48px -24px rgba(0,0,0,.28);
@@ -661,7 +661,7 @@
     --display: "Fraunces", Georgia, "Times New Roman", serif;
     --bg: #faf7f2; --surface: #ffffff; --raised: #ffffff; --ink: #1d1a33; --ink-2: #47425f; --muted: #807b93;
     --line: #ebe6ee; --line-soft: #f3eff4; --track: #f1edf3;
-    --pos: #1f8a5b; --neg: #cf4a3f; --warn: #b17614;
+    --pos: #1f8a5b; --neg: #cf4a3f; --warn: #8f6116;
     --accent: #1d1a33; --accent-ink: #ffffff; --accent-soft: #efe9ff;
     --lilac: #cbbaff; --peach: #ffcdb5; --mint: #bdeed5; --butter: #ffe8a6; --sky: #bfdfff;
     --hero-bg: #1d1a33;
@@ -763,7 +763,7 @@
     --display: "Fraunces", Georgia, "Times New Roman", serif;
     --bg: #f3ece2; --surface: #fbf8f3; --raised: #ffffff; --ink: #2a1418; --ink-2: #5b4043; --muted: #7a645e;
     --line: #e4d9cb; --line-soft: #ede4d8; --track: #eae0d2;
-    --pos: #3d7a55; --neg: #c2452f; --warn: #a87420;
+    --pos: #3d7a55; --neg: #c2452f; --warn: #8f6116;
     --accent: #6e1a2c; --accent-ink: #f7efe4; --accent-soft: #f2e1df;
     --lilac: #c99a74; --peach: #ecc9c3; --mint: #d3dcc6; --butter: #efdcb6; --sky: #d8cfc6;
     --hero-bg: #5c1524;
@@ -2684,7 +2684,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.7 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.8 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -4051,6 +4051,17 @@ function parseQuick(raw) {
   const WD = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
   take(rxA("\\b(?:el )?(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?\\b"), (_, w) => {
     const back = (new Date(today() + "T00:00").getDay() - WD.indexOf(norm(w)) + 7) % 7; r.date = addDay(today(), -back);
+  });
+  // "hace 3 días"
+  take(rxA("\\bhace (\\d{1,3}) dias?\\b"), (_, n) => { r.date = addDay(today(), -Math.min(+n, 999)); });
+  // Fechas con barra: 15/03, 5/1/2027, 28/02/27 (con o sin "el" adelante)
+  s = s.replace(/(?:\b(?:el|d[ií]a) )?\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/, (hit, d, mo, yy) => {
+    d = +d; mo = +mo; if (d < 1 || d > 31 || mo < 1 || mo > 12) return hit;
+    const y = yy ? (yy.length === 2 ? 2000 + +yy : +yy) : +today().slice(0, 4);
+    if (y < 2000 || y > 2099) return hit;
+    let m = `${y}-${pad(mo)}`, dt = `${m}-${pad(Math.min(d, daysIn(m)))}`;
+    if (!yy && dt > today()) { m = `${y - 1}-${pad(mo)}`; dt = `${m}-${pad(Math.min(d, daysIn(m)))}`; }
+    r.date = dt; return " ";
   });
   s = s.replace(rxA("\\b(?:el|dia) (\\d{1,2})(?:/(\\d{1,2}))?\\b(?!\\s?(?:mil|k|lucas|luca|pesos|[.,]\\d))"), (hit, d, mo, off, all) => {
     d = +d; if (d < 1 || d > 31 || !/\d/.test(all.slice(0, off) + all.slice(off + hit.length))) return hit;
@@ -5726,7 +5737,8 @@ document.querySelectorAll("[data-ic]").forEach(s => s.outerHTML = ico(s.dataset.
   S = await load();
   /* Una sola vez: todos pasan al estilo Bordó, el nuevo estilo de la marca */
   if (!S.settings.bordo5) { S.settings.style = "bordo"; S.settings.bordo5 = true; }
-  if (P.Tema) try { SYS_DARK = !!(await P.Tema.get()).dark; } catch {}
+  /* Nunca esperar más de 0,4 s: si el teléfono no contesta, arrancamos igual */
+  if (P.Tema) try { SYS_DARK = !!(await Promise.race([P.Tema.get(), new Promise((_, no) => setTimeout(() => no(new Error("sin respuesta")), 400))])).dark; } catch (e) { console.warn("Tema", e); }
   applyTheme();
   syncRecurring(); save();
   render();

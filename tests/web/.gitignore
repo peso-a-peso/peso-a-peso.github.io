@@ -1,0 +1,7 @@
+node_modules/
+out*/
+*.png
+*.log
+backup-test.json
+bad.json
+stress-*.json

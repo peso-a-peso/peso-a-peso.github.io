@@ -1,0 +1,1 @@
+{ "private": true, "description": "Pruebas de la web de Peso a Peso con Playwright", "devDependencies": { "axe-core": "^4.10.0", "playwright": "*" } }

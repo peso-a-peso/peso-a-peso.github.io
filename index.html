@@ -2643,7 +2643,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.1 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.2 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3988,11 +3988,12 @@ function parseQuick(raw) {
   take(/#([\p{L}\d_-]+)/gu, (_, g) => r.tags.push(g.slice(0, 24)));
   take(rxA("\\ben (\\d{1,2}) cuotas?\\b", "g"), (_, n) => { r.inst = Math.max(1, Math.min(48, +n)); r.pay = "credit"; });
   // ¿Ingreso o gasto?
-  if (rxA("\\b(cobre|cobro|cobramos|me pagaron|me pago|me transfirieron|me transfirio|me depositaron|sueldo|salario|aguinaldo|ingreso|vendi|venta|honorarios|me devolvieron)\\b").test(s)) { r.type = "income"; r.typeSet = true; }
+  if (rxA("\\b(cobre|cobro|cobramos|(me|nos) (pagaron|pago|regalaron|regalo|dieron|dio|prestaron|presto|devolvieron|devolvio|transfirieron|transfirio|depositaron|deposito|mandaron|mando|giraron|giro|enviaron|envio|pasaron|paso|reintegraron|reintegro)|recibi|sueldo|salario|aguinaldo|ingreso|vendi|venta|honorarios|reintegro|cashback|propina|gane|ganamos|premio)\\b").test(s)) { r.type = "income"; r.typeSet = true; }
   if (rxA("\\b(gaste|pague|compre|gasto|proveedor|proveedores)\\b").test(s)) { r.type = "expense"; r.typeSet = true; }
   if (/^\s*\+/.test(s)) { r.type = "income"; r.typeSet = true; s = s.replace(/^\s*\+/, " "); }
   if (/^\s*-(?!\d)/.test(s)) { r.type = "expense"; r.typeSet = true; s = s.replace(/^\s*-/, " "); }
-  take(rxA("\\b(me pagaron|me pago|me transfirieron|me transfirio|me depositaron|me devolvieron)\\b"));
+  s = s.replace(rxA("\\b(me|nos) (regalaron|regalo)\\b", "g"), " regalo ");
+  take(rxA("\\b(me|nos) (pagaron|pago|regalaron|regalo|dieron|dio|prestaron|presto|devolvieron|devolvio|transfirieron|transfirio|depositaron|deposito|mandaron|mando|giraron|giro|enviaron|envio|pasaron|paso|reintegraron|reintegro)\\b", "g"));
   // Fecha
   take(rxA("\\b(anteayer|antes de ayer)\\b"), () => { r.date = addDay(today(), -2); });
   take(rxA("\\bayer\\b"), () => { r.date = addDay(today(), -1); });

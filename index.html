@@ -1090,6 +1090,11 @@
   .story-promo.yr .sp-ring > span { background: #1d1a33; }
   .st-yb { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 130px; margin-top: 26px; align-items: end; }
 
+  /* 6.8.1: aviso para no perder datos */
+  .store-tip { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
+  .store-tip b { display: block; font-weight: 600; margin-bottom: 4px; }
+  .store-tip.warn-tip { border-color: color-mix(in srgb, var(--neg) 45%, var(--line)); background: color-mix(in srgb, var(--neg) 7%, var(--surface)); }
+
   /* 6.7.1: pantallas chicas y montos largos (pesos) */
   .donut-wrap { flex-wrap: wrap; row-gap: 14px; }
   .donut-wrap .mini-stats { flex: 1 1 auto; }
@@ -1325,6 +1330,28 @@ const catIcon = (c, size = "") => `<span class="ci ${size}" style="--c:${c.color
    Capa nativa (Capacitor). En el navegador todo esto queda inactivo.
    ===================================================================== */
 const Cap = window.Capacitor;
+/* 6.8.1: que los datos no se pierdan según dónde se abre la app.
+   - Pide al navegador guardado permanente (que no lo borre para liberar espacio).
+   - Dentro de WhatsApp, Instagram y similares avisa que hay que abrirla en el navegador.
+   - En iPhone, fuera del ícono de inicio, sugiere agregarla a la pantalla de inicio. */
+const UA = navigator.userAgent || "";
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IN_APP = [["FBAN", "Facebook"], ["FBAV", "Facebook"], ["Instagram", "Instagram"], ["WhatsApp", "WhatsApp"], ["Telegram", "Telegram"], ["Line/", "Line"], ["Twitter", "X"], ["TikTok", "TikTok"], ["musical_ly", "TikTok"], ["Snapchat", "Snapchat"], ["LinkedInApp", "LinkedIn"], ["GSA/", "la app de Google"]].reduce((f, [k, n]) => f || (UA.includes(k) ? n : ""), "");
+const STANDALONE = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+let storeTipHidden = false;
+function storeBanner() {
+  if (NATIVE || STANDALONE() || storeTipHidden) return "";
+  if (IN_APP) return `<section class="card store-tip warn-tip"><b>Abrila en ${IS_IOS ? "Safari" : "Chrome"} para no perder tus datos</b>
+    <p class="note">Estás dentro de ${esc(IN_APP)}. Desde acá lo que anotás se puede borrar al cerrar. Tocá los tres puntos o el ícono de compartir y elegí “Abrir en ${IS_IOS ? "Safari" : "el navegador"}”.</p>
+    <div class="sheet-foot" style="margin-top:12px"><button class="btn" data-a="copylink">Copiar el link</button></div></section>`;
+  if (IS_IOS && !S.settings.iosTipOff) return `<section class="card store-tip"><b>Agregala a tu pantalla de inicio</b>
+    <p class="note">En iPhone, así tus datos quedan guardados para siempre. Abrí esta página en la app Safari, tocá Compartir <span aria-hidden="true">(□↑)</span> y después “Agregar a inicio”. Desde ahí, abrila siempre desde el ícono.</p>
+    <p class="note" style="margin-top:6px">Si abriste el link desde WhatsApp, Mensajes u otra app, lo que anotes puede borrarse al cerrar.</p>
+    <div class="sheet-foot" style="margin-top:12px"><button class="btn" data-a="copylink">Copiar el link</button><button class="btn" data-a="iostipoff">Ya lo hice</button></div></section>`;
+  return "";
+}
+if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(() => {}); } catch {} }
+
 /* Mail de contacto que se muestra en Privacidad. Vacío = no se muestra. */
 const CONTACT = "";
 const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
@@ -1598,6 +1625,7 @@ const $ = s => document.querySelector(s);
 function render() {
   const scr = (R.tab === "settings" && R.sub) ? SUBS[R.sub] : SCREENS[R.tab];
   const out = scr();
+  if (R.tab === "home" && !R.sub) out.body = storeBanner() + out.body;
   $("#appbar").className = "appbar" + (out.sub ? " sub" : "");
   $("#appbar").innerHTML = out.head;
   $("#screen").innerHTML = out.body;
@@ -2615,7 +2643,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.1 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3619,6 +3647,8 @@ document.addEventListener("click", async e => {
     case "gshare": shareText(groupText(grpById(GID)), grpById(GID).name); break;
     case "go": R = { tab: "settings", sub: el.dataset.s, from: R.sub ? R.from : R.tab }; render(); window.scrollTo(0, 0); break;
     case "sample": loadSample(); break;
+    case "copylink": try { await navigator.clipboard.writeText(location.origin + location.pathname); toast("Link copiado. Pegalo en " + (IS_IOS ? "Safari" : "Chrome")); } catch { toast(location.origin + location.pathname); } break;
+    case "iostipoff": S.settings.iosTipOff = true; save(); render(); break;
     case "homeok": S.settings.seenHome2 = true; save(); render(); haptic(); break;
     case "homeall": S.settings.homeOff = []; S.settings.seenHome2 = true; save(); render(); toast("Ahora ves todo en Inicio"); break;
     case "homereset": delete S.settings.homeOff; S.settings.seenHome2 = true; save(); render(); toast("Volviste al Inicio simple"); break;

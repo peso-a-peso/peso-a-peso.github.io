@@ -1,5 +1,5 @@
 // Peso a Peso: abre sin conexión. Siempre intenta la red primero, así cada versión nueva llega sola.
-const CACHE = "pap-v7";
+const CACHE = "pap-v8";
 const FILES = ["./", "index.html", "icon.svg", "icon-192.png", "manifest.webmanifest", "fonts/fraunces.woff2", "fonts/fraunces-italic.woff2", "fonts/geist.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

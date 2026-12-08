@@ -1,7 +1,7 @@
 {
   "name": "peso-a-peso-app",
   "private": true,
-  "version": "6.8.6",
+  "version": "6.8.7",
   "description": "Peso a Peso como app de Android",
   "scripts": {
     "www": "node scripts/build-www.mjs",

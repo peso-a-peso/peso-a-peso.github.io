@@ -1396,7 +1396,7 @@ const plugin = (name) => (NATIVE && Cap.registerPlugin ? Cap.registerPlugin(name
 const P = NATIVE ? {
   Preferences: plugin("Preferences"), LocalNotifications: plugin("LocalNotifications"), Haptics: plugin("Haptics"),
   StatusBar: plugin("StatusBar"), Share: plugin("Share"), Filesystem: plugin("Filesystem"), App: plugin("App"),
-  SplashScreen: plugin("SplashScreen"), Bio: plugin("NativeBiometric"),
+  SplashScreen: plugin("SplashScreen"), Bio: plugin("NativeBiometric"), Tema: plugin("Tema"),
 } : {};
 const haptic = (kind = "light") => {
   if (!P.Haptics) return;
@@ -2684,7 +2684,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.6 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.7 · Tus datos nunca salen de tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -5726,6 +5726,7 @@ document.querySelectorAll("[data-ic]").forEach(s => s.outerHTML = ico(s.dataset.
   S = await load();
   /* Una sola vez: todos pasan al estilo Bordó, el nuevo estilo de la marca */
   if (!S.settings.bordo5) { S.settings.style = "bordo"; S.settings.bordo5 = true; }
+  if (P.Tema) try { SYS_DARK = !!(await P.Tema.get()).dark; } catch {}
   applyTheme();
   syncRecurring(); save();
   render();

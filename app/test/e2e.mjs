@@ -25,6 +25,8 @@ async function launch() {
   await wait(1500);
   return { page, ms };
 }
+// Atrás "de verdad": si el teclado está abierto, Android primero lo cierra
+async function back() { if (/mInputShown=true/.test(await sh("dumpsys input_method | grep mInputShown"))) { await sh("input keyevent 4"); await wait(700); } await sh("input keyevent 4"); }
 async function kill() { await sh(`am force-stop ${PKG}`); await wait(2000); }
 async function step(name, fn) { try { await fn(); } catch (e) { check(name, false, "se cortó: " + e.message.slice(0, 300)); } }
 
@@ -63,12 +65,12 @@ await step("cerrar del todo y volver a abrir", async () => {
 
 await step("botón atrás", async () => {
   await page.evaluate(() => openTx(null, { type: "expense" })); await wait(800); await shot("formulario-abierto");
-  await sh("input keyevent 4"); await wait(900);
+  await back(); await wait(900);
   check("atrás cierra el formulario", await page.evaluate(() => !document.querySelector("dialog[open]")));
   await page.evaluate(() => { R = { tab: "stats", sub: null }; render(); }); await wait(500);
-  await sh("input keyevent 4"); await wait(900);
+  await back(); await wait(900);
   check("atrás vuelve al inicio", await page.evaluate(() => R.tab === "home"));
-  await sh("input keyevent 4"); await wait(1500);
+  await back(); await wait(1500);
   const focus = await sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2");
   check("atrás en el inicio minimiza la app", !focus.includes(`${PKG}/`) || /Launcher|launcher/.test(focus), focus.slice(0, 160));
   ({ page } = await launch());

@@ -1345,7 +1345,7 @@ function storeBanner() {
     <p class="note">Estás dentro de ${esc(IN_APP)}. Desde acá lo que anotás se puede borrar al cerrar. Tocá los tres puntos o el ícono de compartir y elegí “Abrir en ${IS_IOS ? "Safari" : "el navegador"}”.</p>
     <div class="sheet-foot" style="margin-top:12px"><button class="btn" data-a="copylink">Copiar el link</button></div></section>`;
   if (IS_IOS && !S.settings.iosTipOff) return `<section class="card store-tip"><b>Agregala a tu pantalla de inicio</b>
-    <p class="note">En iPhone, así tus datos quedan guardados para siempre. Abrí esta página en la app Safari, tocá Compartir <span aria-hidden="true">(□↑)</span> y después “Agregar a inicio”. Desde ahí, abrila siempre desde el ícono.</p>
+    <p class="note">En iPhone, así tus datos quedan bien guardados (igual, hacé una copia de vez en cuando). Abrí esta página en la app Safari, tocá Compartir <span aria-hidden="true">(□↑)</span> y después “Agregar a inicio”. Desde ahí, abrila siempre desde el ícono.</p>
     <p class="note" style="margin-top:6px">Si abriste el link desde WhatsApp, Mensajes u otra app, lo que anotes puede borrarse al cerrar.</p>
     <div class="sheet-foot" style="margin-top:12px"><button class="btn" data-a="copylink">Copiar el link</button><button class="btn" data-a="iostipoff">Ya lo hice</button></div></section>`;
   return "";

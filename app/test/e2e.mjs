@@ -23,11 +23,18 @@ async function launch() {
   page.on("console", m => { if (m.type() === "error" && !/net::|Failed to load|Share canceled|dolarapi|bluelytics|argentinadatos/i.test(m.text())) errs.push("console: " + m.text()); });
   await page.waitForFunction(() => typeof S === "object" && document.querySelector("#screen") && document.querySelector("#screen").children.length, null, { timeout: 60000 });
   const ms = Date.now() - t0;
-  await wait(1500);
+  await wait(1500); await anr();
   return { page, ms };
 }
+// Si Android muestra "la app no responde" (pasa en el Android virtual, que dibuja sin placa de video),
+// lo anotamos, tocamos "Esperar" y seguimos
+let anrs = 0;
+async function anr() {
+  const w = await sh("dumpsys window | grep -c 'Application Not Responding' || true");
+  if (+w > 0) { anrs++; await shot("cartel-no-responde"); try { await dev.tap({ text: "Wait" }, { timeout: 3000 }); } catch { try { await dev.tap({ text: "Esperar" }, { timeout: 2000 }); } catch { await sh("input keyevent 4"); } } await wait(1500); }
+}
 // Atrás "de verdad": si el teclado está abierto, Android primero lo cierra
-async function back() { if (/mInputShown=true/.test(await sh("dumpsys input_method | grep mInputShown"))) { await sh("input keyevent 4"); await wait(700); } await sh("input keyevent 4"); }
+async function back() { await anr(); if (/mInputShown=true/.test(await sh("dumpsys input_method | grep mInputShown"))) { await sh("input keyevent 4"); await wait(700); } await sh("input keyevent 4"); }
 async function kill() { await sh(`am force-stop ${PKG}`); await wait(2000); }
 // Cada paso tiene 3 minutos como máximo: si algo se cuelga, queda anotado y seguimos
 async function step(name, fn) {
@@ -125,6 +132,7 @@ await step("muchos datos", async () => {
   await shot("30-mil");
 });
 
+check("sin carteles de 'la app no responde'", !anrs, { veces: anrs });
 check("sin errores de la app en toda la prueba", !errs.length, [...new Set(errs)].slice(0, 20));
 saveRes();
 await dev.close();

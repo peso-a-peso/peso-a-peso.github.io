@@ -19,7 +19,7 @@ async function launch() {
   const wv = await dev.webView({ pkg: PKG }, { timeout: 90000 });
   const page = await wv.page();
   page.on("pageerror", e => errs.push(e.message));
-  page.on("console", m => { if (m.type() === "error" && !/net::|Failed to load|dolarapi|bluelytics|argentinadatos/i.test(m.text())) errs.push("console: " + m.text()); });
+  page.on("console", m => { if (m.type() === "error" && !/net::|Failed to load|Share canceled|dolarapi|bluelytics|argentinadatos/i.test(m.text())) errs.push("console: " + m.text()); });
   await page.waitForFunction(() => typeof S === "object" && document.querySelector("#screen") && document.querySelector("#screen").children.length, null, { timeout: 60000 });
   const ms = Date.now() - t0;
   await wait(1500);
@@ -40,10 +40,14 @@ await step("arranque", async () => {
 await step("anotar", async () => {
   await page.evaluate(() => { Object.assign(S.settings, { onboarded: true, seen66: true, seen67: true, seenHome2: true }); $("#onb").hidden = true; save(); render(); });
   await wait(800); await shot("inicio-vacio");
-  await page.fill("#qIn", "super 12500"); await page.press("#qIn", "Enter"); await wait(1200);
-  await page.fill("#qIn", "me pagaron 80 mil"); await page.press("#qIn", "Enter"); await wait(1200);
+  // Como una persona: con la app vacía se anota con el botón "Anotar el primero"
+  await page.click("#screen [data-a=add]"); await wait(1000); await shot("formulario-primero");
+  await page.fill("#txAmount", "12500"); await page.press("#txAmount", "Enter"); await wait(1500);
+  check("anotar el primero con el formulario", (await page.evaluate(() => S.book.tx.length)) === 1);
+  await page.waitForSelector("#qIn", { timeout: 10000 });
+  await page.fill("#qIn", "me pagaron 80 mil"); await page.press("#qIn", "Enter"); await wait(1500);
   const tx = await page.evaluate(() => S.book.tx.map(t => [t.type, t.amount]));
-  check("anotar rápido con el teclado", tx.length === 2 && tx.some(t => t[0] === "expense" && t[1] === 12500) && tx.some(t => t[0] === "income" && t[1] === 80000), tx);
+  check("anotar con el formulario y con la barra rápida", tx.length === 2 && tx.some(t => t[0] === "expense" && t[1] === 12500) && tx.some(t => t[0] === "income" && t[1] === 80000), tx);
   await shot("dos-anotados");
   const stored = await page.evaluate(async () => ((await P.Preferences.get({ key: KEY })).value || "").length);
   check("se guarda en el almacenamiento de la app", stored > 100, { bytes: stored });
@@ -81,9 +85,11 @@ await step("copia de seguridad", async () => {
 
 await step("modo oscuro", async () => {
   await sh("cmd uimode night yes"); await wait(2500);
-  ({ page } = await launch());
-  check("respeta el modo oscuro del teléfono", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+  check("pasa a oscuro con la app abierta", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+  await kill(); ({ page } = await launch());
+  check("abre en oscuro si el teléfono está en oscuro", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
   await shot("modo-oscuro");
+  await kill();
   await sh("cmd uimode night no"); await wait(1500);
   ({ page } = await launch());
 });

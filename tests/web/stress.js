@@ -8,7 +8,7 @@ const R = {}; const log = (k, v) => { R[k] = v; console.log(k, '→', typeof v =
 async function fresh(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'es-AR', ...opts });
   const p = await ctx.newPage(); const errs = [];
-  p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+  p.on('pageerror', e => errs.push(process.env.STACK ? e.stack.slice(0, 600) : e.message.slice(0, 200)));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load|net::|dolarapi|bluelytics|argentinadatos/i.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
   p.on('dialog', d => d.accept());
   await p.goto(URL); await p.waitForTimeout(500);

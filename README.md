@@ -4,7 +4,7 @@ App para llevar tus cuentas: anotá gastos e ingresos, mirá cuánto podés gast
 
 **Abrir la app:** https://peso-a-peso.github.io/
 
-Tus datos quedan en tu teléfono: no hay cuentas ni servidores. Ver [privacidad y aviso legal](https://peso-a-peso.github.io/privacidad.html).
+Tus datos quedan en tu teléfono: no hay cuentas ni contraseñas. Solo los espacios que compartas con otros teléfonos pasan por un servidor, cifrados de punta a punta (ver `server/`). Ver [privacidad y aviso legal](https://peso-a-peso.github.io/privacidad.html).
 
 ## Cómo está hecha
 
@@ -13,6 +13,7 @@ Tus datos quedan en tu teléfono: no hay cuentas ni servidores. Ver [privacidad 
 - `manifest.webmanifest`, `icon*.png`, `icon.svg`: para instalarla en el teléfono desde el navegador.
 - `sw.js`: permite abrirla sin conexión. Siempre busca primero la versión nueva.
 - `privacidad.html`: política de privacidad y aviso legal pública.
+- `server/`: el servidor de los espacios compartidos (Cloudflare). Solo guarda datos cifrados. Cómo ponerlo en internet: `server/README.md`.
 
 Se publica sola con GitHub Pages desde la rama `main`.
 

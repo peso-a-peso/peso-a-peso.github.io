@@ -1,0 +1,14 @@
+{
+  "name": "peso-a-peso-server",
+  "private": true,
+  "description": "Servidor de los espacios compartidos de Peso a Peso (Cloudflare Workers + D1). Solo guarda datos cifrados.",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute peso-a-peso --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute peso-a-peso --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

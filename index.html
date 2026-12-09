@@ -1502,7 +1502,7 @@ function sanitizeBook(b) {
   out.rubro = out.kind === "business" ? (RUBROS[b.rubro] ? b.rubro : "other") : null;
   out.cats = (b.cats || []).filter(c => c && c.id).map(c => ({ id: str(c.id, 40), type: c.type === "income" ? "income" : "expense", name: str(c.name, 28) || "Categoría", icon: IC[c.icon] ? c.icon : "dots", color: HEX.test(c.color) ? newColor(c.color) : "#7d8189", budget: c.budget > 0 ? num(c.budget) : null }));
   const srcTx = (b.tx || []).filter(t => t && num(t.amount) > 0);
-  out.tx = srcTx.map(t => ({ id: str(t.id, 40) || uid(), type: t.type === "income" ? "income" : "expense", amount: num(t.amount), date: date(t.date), catId: str(t.catId, 40), desc: str(t.desc), tags: (Array.isArray(t.tags) ? t.tags : []).map(g => str(g, 24)).filter(Boolean), pay: pay(t.pay), ...(/^\d{2}:\d{2}$/.test(t.time) ? { time: t.time } : {}), ...(Array.isArray(t.items) && t.items.length ? { items: t.items.slice(0, 60).map(i => ({ pid: str(i.pid, 40), name: str(i.name, 40) || "Producto", q: Math.max(1, Math.min(999, parseInt(i.q) || 1)), price: num(i.price) })) } : {}), ...(t.recId ? { recId: str(t.recId, 40) } : {}), ...(t.inst && t.inst.g && t.inst.n > 1 ? { inst: { g: str(t.inst.g, 40), i: Math.max(1, Math.min(60, parseInt(t.inst.i) || 1)), n: Math.min(60, parseInt(t.inst.n) || 2) } } : {}) }));
+  out.tx = srcTx.map(t => ({ id: str(t.id, 40) || uid(), type: t.type === "income" ? "income" : "expense", amount: num(t.amount), date: date(t.date), catId: str(t.catId, 40), desc: str(t.desc), tags: (Array.isArray(t.tags) ? t.tags : []).map(g => str(g, 24)).filter(Boolean), pay: pay(t.pay), ...(/^\d{2}:\d{2}$/.test(t.time) ? { time: t.time } : {}), ...(Array.isArray(t.items) && t.items.length ? { items: t.items.slice(0, 60).map(i => ({ pid: str(i.pid, 40), name: str(i.name, 40) || "Producto", q: Math.max(1, Math.min(999, parseInt(i.q) || 1)), price: num(i.price) })) } : {}), ...(t.recId ? { recId: str(t.recId, 40) } : {}), ...(t.by ? { by: str(t.by, 30) } : {}), ...(t.inst && t.inst.g && t.inst.n > 1 ? { inst: { g: str(t.inst.g, 40), i: Math.max(1, Math.min(60, parseInt(t.inst.i) || 1)), n: Math.min(60, parseInt(t.inst.n) || 2) } } : {}) }));
   out.rec = (b.rec || []).filter(r => r && r.amount > 0).map(r => ({ id: str(r.id, 40), type: r.type === "income" ? "income" : "expense", amount: num(r.amount), catId: str(r.catId, 40), desc: str(r.desc), pay: pay(r.pay), day: Math.min(31, Math.max(1, parseInt(r.day) || 1)), start: /^\d{4}-\d{2}$/.test(r.start) ? r.start : ym(today()), skip: (Array.isArray(r.skip) ? r.skip : []).filter(m => /^\d{4}-\d{2}$/.test(m)) }));
   out.goals = (b.goals || []).filter(g => g && g.id).map(g => ({ id: str(g.id, 40), name: str(g.name, 40) || "Meta", target: num(g.target), saved: num(g.saved), icon: IC[g.icon] ? g.icon : "star", color: HEX.test(g.color) ? newColor(g.color) : "#4f7f61", deadline: /^\d{4}-\d{2}-\d{2}$/.test(g.deadline) ? g.deadline : "" }));
   out.debts = (b.debts || []).filter(d => d && d.amount > 0).map(d => ({ id: str(d.id, 40) || uid(), dir: d.dir === "out" ? "out" : "in", who: str(d.who, 40) || "Sin nombre", amount: num(d.amount), paid: Math.min(num(d.amount), num(d.paid)), date: date(d.date), due: /^\d{4}-\d{2}-\d{2}$/.test(d.due) ? d.due : "", note: str(d.note, 120), phone: str(d.phone, 24).replace(/[^\d+]/g, "") }));
@@ -1520,7 +1520,9 @@ function sanitizeBook(b) {
   out.moves = (b.moves || []).filter(m => m && m.amount > 0 && aIds.has(m.from) && aIds.has(m.to)).map(m => ({ id: str(m.id, 40) || uid(), date: date(m.date), from: m.from, to: m.to, amount: num(m.amount) }));
   out.tx.forEach((t, i) => { const o = srcTx[i] || {}; if (o.acct && aIds.has(o.acct)) t.acct = o.acct; if (o.fx && o.fx.amt > 0 && o.fx.rate > 0) t.fx = { cur: "USD", amt: num(o.fx.amt), rate: num(o.fx.rate) }; });
   out.usd = (b.usd || []).filter(x => x && typeof x.amt === "number" && x.amt !== 0 && x.rate > 0).slice(0, 2000).map(x => ({ id: str(x.id, 40) || uid(), date: date(x.date), amt: num(x.amt), rate: num(x.rate), note: str(x.note, 40) }));
-  if (!out.cats.some(c => c.type === "expense") || !out.cats.some(c => c.type === "income")) out.cats = [...out.cats, ...defaultCats(out.rubro).filter(d => !out.cats.some(c => c.type === d.type))];
+  const sh = b.share;
+  if (sh && /^[A-Za-z0-9_-]{16,43}$/.test(sh.id) && /^[A-Za-z0-9_-]{43}$/.test(sh.key)) out.share = { id: sh.id, key: sh.key, name: str(sh.name, 30) || "Yo", ...(sh.owner ? { owner: true } : {}) };
+  if (!out.share && (!out.cats.some(c => c.type === "expense") || !out.cats.some(c => c.type === "income"))) out.cats = [...out.cats, ...defaultCats(out.rubro).filter(d => !out.cats.some(c => c.type === d.type))];
   return out;
 }
 function sanitize(s) { s.books = (s.books || []).map(sanitizeBook); if (!s.books.length) s.books = [newBook()]; return s; }
@@ -1581,7 +1583,9 @@ async function load() {
 let S = freshState();
 /* "read": el teléfono no dejó leer los datos (no se guarda nada para no pisarlos); "bad": estaban dañados y quedaron a salvo aparte */
 let LOAD_FAIL = "";
-const save = () => LOAD_FAIL === "read" ? undefined : Store.set(KEY, JSON.stringify(S));
+/* Los espacios compartidos se mandan un rato después de guardar (ver Sync) */
+let syncSoon = () => {};
+const save = () => { if (LOAD_FAIL === "read") return; const p = Store.set(KEY, JSON.stringify(S)); syncSoon(); return p; };
 const restore = snap => { S = hydrate(JSON.parse(snap)); };
 
 const BIZ = () => S.book.kind === "business";
@@ -1637,7 +1641,7 @@ function syncRecurring() {
       if (r.skip.includes(m) || b.tx.some(x => x.recId === r.id && ym(x.date) === m)) continue;
       const date = `${m}-${pad(Math.min(r.day, daysIn(m)))}`;
       if (date > t) continue;
-      b.tx.push({ id: uid(), type: r.type, amount: r.amount, catId: r.catId, desc: r.desc, date, tags: [], pay: r.pay || "", recId: r.id });
+      b.tx.push({ id: ("r" + m + r.id).slice(0, 40), type: r.type, amount: r.amount, catId: r.catId, desc: r.desc, date, tags: [], pay: r.pay || "", recId: r.id });
     }
   }
 }
@@ -1721,7 +1725,7 @@ function txRow(t) {
   const c = catById(t.catId);
   const tags = (t.tags || []).map(g => `<span class="tag">#${esc(g)}</span>`).join("");
   return `<button class="row" data-a="tx" data-id="${t.id}">${catIcon(c)}
-    <span class="main"><div class="t">${esc(t.desc || c.name)}</div><div class="s">${t.time && BIZ() ? `${t.time} · ` : ""}${esc(c.name)}${t.pay ? ` · ${payName(t.pay)}` : ""}${t.recId ? " · mensual" : ""}${t.inst ? ` · cuota ${t.inst.i}/${t.inst.n}` : ""}${t.fx ? ` · US$ ${fmtUsd(t.fx.amt)}` : ""}${tags}</div></span>
+    <span class="main"><div class="t">${esc(t.desc || c.name)}</div><div class="s">${t.time && BIZ() ? `${t.time} · ` : ""}${esc(c.name)}${t.pay ? ` · ${payName(t.pay)}` : ""}${t.recId ? " · mensual" : ""}${t.inst ? ` · cuota ${t.inst.i}/${t.inst.n}` : ""}${t.fx ? ` · US$ ${fmtUsd(t.fx.amt)}` : ""}${t.by && S.book.share ? ` · ${esc(t.by)}` : ""}${tags}</div></span>
     <span class="amt ${t.type === "income" ? "pos" : ""}">${t.type === "income" ? "+" : "−"}${fmt(t.amount)}</span></button>`;
 }
 function budgetRow(c, spent) {
@@ -2004,11 +2008,12 @@ function openBooks() {
     <p class="note" style="margin-top:-8px">Cada espacio tiene sus propios movimientos, categorías y caja.</p>
     <div class="group">${S.books.map(b => `<div class="item book-item"><button class="book-pick" data-a="bookpick" data-id="${b.id}">
         <span class="item-ic" style="--c:${b.kind === "business" ? "#b8924a" : "#4f7f61"}">${ico(bookIcon(b))}</span>
-        <span class="lbl">${esc(b.name)}<small>${bookSub(b)} · ${b.tx.length} movimientos</small></span>
+        <span class="lbl">${esc(b.name)}<small>${bookSub(b)}${b.share ? " · compartido" : ""} · ${b.tx.length} movimientos</small></span>
         ${b.id === S.active ? `<span style="width:20px;color:var(--accent)">${ico("check")}</span>` : ""}</button>
         <button class="icon-btn" data-a="bookedit" data-id="${b.id}" aria-label="Editar">${ico("dots")}</button></div>`).join("")}</div>
     <button type="button" class="btn primary block" data-a="booknew" data-v="business">${ico("store")} Agregar un negocio</button>
-    <button type="button" class="btn block" data-a="booknew" data-v="personal">${ico("wallet")} Agregar otro espacio personal</button>`);
+    <button type="button" class="btn block" data-a="booknew" data-v="personal">${ico("wallet")} Agregar otro espacio personal</button>
+    ${SYNC_ON ? `<button type="button" class="btn block" data-a="joinopen">${ico("users")} Unirme a un espacio compartido</button>` : ""}`);
 }
 let BE = null;
 function openBook(id, kind = "business") {
@@ -2024,6 +2029,7 @@ function drawBook() {
         <span class="item-ic" style="--c:${BE.rubro === k ? "var(--accent)" : "#7d8189"}">${ico(r.icon)}</span><span class="lbl">${r.name}<small>${r.hint}</small></span>
         ${BE.rubro === k ? `<span style="width:20px;color:var(--accent)">${ico("check")}</span>` : ""}</button>`).join("")}</div>
       ${BE.id ? `<p class="note">Cambiar el rubro no modifica las categorías que ya tenés.</p>` : `<p class="note">Vas a tener categorías de ventas y gastos pensadas para tu rubro. Podés cambiarlas cuando quieras.</p>`}</div>` : ""}
+    ${BE.id && SYNC_ON ? `<button type="button" class="btn block" data-a="shareopen" data-id="${BE.id}" style="margin-bottom:12px">${ico("users")} ${S.books.find(b => b.id === BE.id).share ? "Espacio compartido" : "Compartir con otros teléfonos"}</button>` : ""}
     <div class="err" id="beErr"></div>
     <div class="sheet-foot">${BE.id && S.books.length > 1 ? `<button type="button" class="btn danger" data-a="bedel" style="flex:0 0 auto">${ico("trash")}</button>` : ""}<button type="submit" class="btn primary">${BE.id ? "Guardar" : "Crear"}</button></div>`,
   form => form.onsubmit = e => { e.preventDefault(); saveBook(); });
@@ -2043,7 +2049,8 @@ function switchBook(id, quiet) {
 }
 async function deleteBook() {
   const b = S.books.find(x => x.id === BE.id); if (!b || S.books.length < 2) return;
-  if (!(await ask(`¿Eliminar “${b.name}” con sus ${b.tx.length} movimientos? No se puede deshacer.`, "Eliminar"))) return;
+  if (!(await ask(b.share ? `¿Eliminar “${b.name}” de este teléfono? Los demás lo siguen teniendo.` : `¿Eliminar “${b.name}” con sus ${b.tx.length} movimientos? No se puede deshacer.`, "Eliminar"))) return;
+  if (b.share) Sync.forget(b.share);
   S.books = S.books.filter(x => x.id !== b.id);
   if (S.active === b.id) S.active = S.books[0].id;
   save(); syncNotifications(); closeSheet(); R = { tab: "home", sub: null }; render(); toast("Espacio eliminado");
@@ -2641,6 +2648,7 @@ const SCREENS = {
       body: `<div class="group-title">Espacio</div>
         <div class="group">
           <button class="item" data-a="books"><span class="item-ic" style="--c:${BIZ() ? "#b8924a" : "#4f7f61"}">${ico(bookIcon(S.book))}</span><span class="lbl">${esc(S.book.name)}<small>${bookSub(S.book)}${S.books.length > 1 ? ` · ${S.books.length} espacios` : ""}</small></span><span class="val">Cambiar</span><span class="chev">${ico("chevR")}</span></button>
+          ${SYNC_ON ? `<button class="item" data-a="shareopen" data-id="${S.active}"><span class="item-ic" style="--c:#4f7698">${ico("users")}</span><span class="lbl">${S.book.share ? "Espacio compartido" : "Compartir con otros teléfonos"}<small>${S.book.share ? Sync.who(S.book) : "Que tu familia o tu equipo anoten en este espacio"}</small></span><span class="chev">${ico("chevR")}</span></button>` : ""}
           ${item("wallet", "#4a8590", "Cuentas y billeteras", S.accts.length ? fmt0(acctsTotal()) : "", "accts")}
           ${BIZ() ? "" : item("heart", "#a9564a", "Salud financiera", (h => h ? `${h.score}/100` : "")(health()), "health")}
           ${item("handshake", "#7b8f5c", BIZ() ? "Fiados y proveedores" : "Pendientes", S.debts.filter(d => d.paid < d.amount).length || "", "debts")}
@@ -2684,7 +2692,7 @@ const SCREENS = {
         <div class="group">
           <button class="item" data-a="privacy"><span class="item-ic" style="--c:#7d8189">${ico("info")}</span><span class="lbl">Privacidad y aviso legal</span><span class="chev">${ico("chevR")}</span></button>
         </div>
-        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.8.8 · Tus datos nunca salen de tu teléfono.</p>
+        <p class="note" style="text-align:center;margin:6px 0 10px">Peso a Peso 6.9.0 · Tus datos quedan en tu teléfono.</p>
         <p style="text-align:center;margin:-4px 0 10px"><button class="news-btn" data-a="news">${ico("sparkle")} Ver lo nuevo</button></p>`
     };
   },
@@ -3265,7 +3273,8 @@ function openRec(id) {
 function openPrivacy() {
   openSheet(`${sheetHead("Privacidad y aviso legal")}<div class="prose">
     <p>Peso a Peso está hecha para que tus cuentas sean solo tuyas. Los resúmenes y recordatorios por WhatsApp solo se mandan cuando vos tocás el botón.</p>
-    <h4>Tus datos quedan en tu teléfono</h4><p>Todo lo que anotás se guarda únicamente en este dispositivo. No hay cuentas, servidores ni sincronización con terceros.</p>
+    <h4>Tus datos quedan en tu teléfono</h4><p>Todo lo que anotás se guarda en este dispositivo. No hay cuentas ni contraseñas.</p>
+    <h4>Espacios compartidos</h4><p>Solo si vos compartís un espacio con otros teléfonos, sus movimientos pasan por nuestro servidor para llegar a los demás. Viajan cifrados y la llave está únicamente en el link de invitación: el servidor no puede leerlos y nosotros tampoco. Tus otros espacios no salen de tu teléfono. Si dejás de compartir para todos, se borran del servidor.</p>
     <h4>Sin seguimiento</h4><p>La app no usa publicidad, analítica ni rastreadores, y no comparte información con nadie.</p>
     <h4>Cotización del dólar</h4><p>Si usás pesos argentinos, la app consulta el precio del dólar en DolarApi (dolarapi.com) y, si no responde, en Bluelytics (bluelytics.com.ar). Es solo una consulta del precio: no se envía ningún dato tuyo. Podés apagarla en Ajustes y cargar la cotización a mano.</p>
     <h4>Copias de seguridad</h4><p>Solo se crean si vos lo pedís, y vos decidís dónde guardarlas.</p>
@@ -3557,7 +3566,7 @@ function drawOnb() {
       <div style="display:grid;gap:16px">
         <div class="feat"><span class="ci" style="--c:#4f7f61">${ico("pie")}</span><p><b>Sabé a dónde va cada peso</b>Categorías, presupuestos y avisos cuando te acercás al límite.</p></div>
         <div class="feat"><span class="ci" style="--c:#b8924a">${ico("store")}</span><p><b>Y si tenés un negocio, también</b>Caja del día, ventas por medio de pago, cierre de caja y fiados.</p></div>
-        <div class="feat"><span class="ci" style="--c:#4f7698">${ico("lock")}</span><p><b>Privado de verdad</b>Sin cuentas ni servidores. Todo queda en tu teléfono.</p></div>
+        <div class="feat"><span class="ci" style="--c:#4f7698">${ico("lock")}</span><p><b>Privado de verdad</b>Sin cuentas ni contraseñas. Todo queda en tu teléfono.</p></div>
       </div>${dots}<button class="btn primary block" data-a="onbnext">Empezar</button>`,
     1: `<h2 class="hero-t" style="font-size:34px">¿En qué moneda llevás tus cuentas?</h2>
       <div class="group">${curs.map(([v, l, sym]) => `<button class="item" data-a="onbcur" data-v="${v}"><span class="item-ic" style="--c:${v === cur ? "var(--accent)" : "var(--track)"};color:${v === cur ? "var(--accent-ink)" : "var(--ink-2)"};font:500 12px var(--sans)">${sym}</span><span class="lbl">${l}</span>${v === cur ? `<span style="width:18px;color:var(--accent)">${ico("check")}</span>` : ""}</button>`).join("")}</div>
@@ -3672,6 +3681,12 @@ document.addEventListener("click", async e => {
     case "books": openBooks(); haptic(); break;
     case "bookpick": switchBook(id); break;
     case "bookedit": openBook(id); break;
+    case "shareopen": openShare(id); break;
+    case "joinopen": openJoin(); break;
+    case "sharecopy": copyInvite(); break;
+    case "sharesend": sendInvite(); break;
+    case "shareleave": leaveShare(); break;
+    case "shareend": endShare(); break;
     case "booknew": openBook(null, v); break;
     case "berubro": BE.name = $("#beName").value; BE.rubro = v; drawBook(); break;
     case "bedel": deleteBook(); break;
@@ -3813,7 +3828,8 @@ document.addEventListener("click", async e => {
       if (v === "sample") sampleState();
       view = ym(today()); day = today();
       save(); $("#onb").hidden = true; render();
-      if (v === "empty") setTimeout(() => openTx(), 250);
+      if (PENDING_JOIN) { const inv = PENDING_JOIN; PENDING_JOIN = null; setTimeout(() => openJoin(inv), 250); }
+      else if (v === "empty") setTimeout(() => openTx(), 250);
       break;
   }
 });
@@ -5730,6 +5746,311 @@ document.addEventListener("change", e => {
 });
 
 /* =====================================================================
+   Espacios compartidos: varios teléfonos con el mismo espacio.
+   Cada cambio viaja cifrado (AES-GCM). La llave va solo en el link de
+   invitación: el servidor guarda datos que no puede leer.
+   Cada elemento (movimiento, categoría, producto…) se manda entero y,
+   si dos teléfonos cambian el mismo, queda el último que llegó.
+   ===================================================================== */
+const SYNC_URL = (() => { try { return localStorage.getItem("pap.syncUrl") || ""; } catch { return ""; } })() || "https://peso-a-peso.REEMPLAZAR.workers.dev";
+const SYNC_ON = !/REEMPLAZAR/.test(SYNC_URL) && !!(window.crypto && crypto.subtle);
+const APP_URL = !NATIVE && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "https://peso-a-peso.github.io/";
+const SYNC_KEYS = [...BOOK_KEYS, "meta"];
+let PENDING_JOIN = null;
+const bytesToB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toUrl64 = s => s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromUrl64 = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); return s + "=".repeat((4 - s.length % 4) % 4); };
+const randUrl64 = n => toUrl64(bytesToB64(crypto.getRandomValues(new Uint8Array(n))));
+/* Huella corta para saber si algo cambió desde la última vez */
+const hashStr = s => {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
+};
+const parseInvite = t => { const m = /unir=([A-Za-z0-9_-]{16,43})\.([A-Za-z0-9_-]{43})/.exec(String(t || "")); return m ? { id: m[1], key: m[2] } : null; };
+const inviteLink = sh => `${APP_URL}#unir=${sh.id}.${sh.key}`;
+const syncItems = (b, k) => k === "meta" ? [{ id: "b", name: b.name, kind: b.kind, rubro: b.rubro, float: b.float }] : (b[k] || []);
+const gz = (u, C) => new Response(new Blob([u]).stream().pipeThrough(new C("gzip"))).arrayBuffer().then(b => new Uint8Array(b));
+
+const Sync = {
+  meta: {}, keys: {}, tokens: {}, busy: new Map(), status: {}, dirty: false, timer: 0, dev: "",
+  forget(sh) { delete this.meta[sh.id]; delete this.status[sh.id]; Store.set("pap.sync." + sh.id, ""); },
+  async metaOf(sh) {
+    if (!this.meta[sh.id]) {
+      let m = null; try { m = JSON.parse(await Store.get("pap.sync." + sh.id)); } catch {}
+      this.meta[sh.id] = m && m.h ? m : { last: 0, h: {}, members: {}, started: false };
+    }
+    return this.meta[sh.id];
+  },
+  saveMeta(sh) { return this.meta[sh.id] ? Store.set("pap.sync." + sh.id, JSON.stringify(this.meta[sh.id])) : undefined; },
+  async key(sh) { return this.keys[sh.key] ||= await crypto.subtle.importKey("raw", b64ToBytes(fromUrl64(sh.key)), "AES-GCM", false, ["encrypt", "decrypt"]); },
+  async token(sh) {
+    if (!this.tokens[sh.key]) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pap-token:" + sh.key)); this.tokens[sh.key] = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+    return this.tokens[sh.key];
+  },
+  async enc(sh, obj) {
+    let data = new TextEncoder().encode(JSON.stringify(obj)), flag = 0;
+    if (window.CompressionStream && window.DecompressionStream) try { data = await gz(data, CompressionStream); flag = 1; } catch {}
+    const plain = new Uint8Array(data.length + 1); plain[0] = flag; plain.set(data, 1);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await this.key(sh), plain));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    return bytesToB64(out);
+  },
+  async dec(sh, s) {
+    const u = b64ToBytes(s);
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12) }, await this.key(sh), u.subarray(12)));
+    let data = plain.subarray(1);
+    if (plain[0] === 1) data = await gz(data, DecompressionStream);
+    return JSON.parse(new TextDecoder().decode(data));
+  },
+  async api(sh, method, query = "", body) {
+    let r;
+    try { r = await fetch(`${SYNC_URL}/v1/s/${sh.id}${query}`, { method, cache: "no-store", headers: { Authorization: "Bearer " + await this.token(sh), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
+    catch { const e = new Error("offline"); e.code = "offline"; throw e; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || "http " + r.status); e.code = j.error || "http"; e.status = r.status; throw e; }
+    return j;
+  },
+  /* Lo que cambió en este teléfono desde la última vez */
+  diff(b, m, stamp) {
+    const ops = [];
+    for (const k of SYNC_KEYS) {
+      const hk = m.h[k] ||= {}, seen = new Set();
+      for (const it of syncItems(b, k)) {
+        if (!it || !it.id || seen.has(it.id)) continue;
+        seen.add(it.id);
+        if (stamp && k === "tx" && !hk[it.id] && !it.by) it.by = b.share.name;
+        const j = JSON.stringify(it), h = hashStr(j);
+        if (hk[it.id] !== h) ops.push({ k, id: it.id, v: JSON.parse(j), h });
+      }
+      for (const id in hk) if (!seen.has(id)) ops.push({ k, id, v: null });
+    }
+    return ops;
+  },
+  /* Trae lo que anotaron los demás. Lo que este teléfono todavía no mandó, no se pisa. */
+  async pull(b, sh, m, pend) {
+    const maps = {}, touched = [];
+    const mapOf = k => maps[k] ||= new Map((b[k] || []).filter(x => x && x.id).map(x => [x.id, x]));
+    let more = true;
+    while (more) {
+      const r = await this.api(sh, "GET", `?after=${m.last}`);
+      for (const o of r.ops) {
+        let msg; try { msg = await this.dec(sh, o.d); } catch (e) { console.warn("Sync: no se pudo leer un cambio", e); continue; }
+        if (msg.by && typeof msg.by.id === "string") m.members[msg.by.id.slice(0, 40)] = { n: String(msg.by.n || "").slice(0, 30), t: +msg.t || 0 };
+        for (const op of Array.isArray(msg.ops) ? msg.ops : []) {
+          if (!op || !SYNC_KEYS.includes(op.k) || typeof op.id !== "string" || pend.has(op.k + "\n" + op.id)) continue;
+          if (op.k === "meta") { if (op.v && typeof op.v === "object") { const v = op.v; Object.assign(b, { name: v.name, kind: v.kind, rubro: v.rubro, float: v.float }); touched.push(op); } continue; }
+          if (op.v && (typeof op.v !== "object" || op.v.id !== op.id)) continue;
+          if (op.v) mapOf(op.k).set(op.id, op.v); else mapOf(op.k).delete(op.id);
+          touched.push(op);
+        }
+      }
+      m.last = r.last; more = r.more;
+    }
+    if (!touched.length) return false;
+    for (const k in maps) b[k] = [...maps[k].values()];
+    // Lo que llega de otro teléfono pasa por el mismo control que una copia de seguridad
+    const clean = sanitizeBook(b);
+    for (const k of Object.keys(b)) if (!(k in clean)) delete b[k];
+    Object.assign(b, clean);
+    const fresh = {};
+    for (const op of touched) {
+      const hk = m.h[op.k] ||= {};
+      const it = op.k === "meta" ? syncItems(b, "meta")[0] : (fresh[op.k] ||= new Map(b[op.k].map(x => [x.id, x]))).get(op.id);
+      if (it) hk[op.id] = hashStr(JSON.stringify(it)); else delete hk[op.id];
+    }
+    return true;
+  },
+  async push(b, sh, m, ops) {
+    if (!ops.length) return;
+    const by = { id: this.dev, n: sh.name }, msgs = [];
+    let cur = [], size = 0;
+    for (const o of ops) { const n = JSON.stringify(o.v).length + 60; if (cur.length && size + n > 150000) { msgs.push(cur); cur = []; size = 0; } cur.push(o); size += n; }
+    if (cur.length) msgs.push(cur);
+    for (let i = 0; i < msgs.length; i += 10) {
+      const part = msgs.slice(i, i + 10);
+      const enc = await Promise.all(part.map(c => this.enc(sh, { v: 1, by, t: Date.now(), ops: c.map(({ k, id, v }) => ({ k, id, v })) })));
+      await this.api(sh, "POST", "", { ops: enc });
+      for (const c of part) for (const o of c) { const hk = m.h[o.k] ||= {}; if (o.v) hk[o.id] = o.h; else delete hk[o.id]; }
+      await this.saveMeta(sh);
+    }
+  },
+  /* Una vuelta completa para un espacio: lo de acá, lo de los demás y mandar */
+  run(b) {
+    const sh = b && b.share; if (!sh || !SYNC_ON) return Promise.resolve(false);
+    if (this.busy.has(sh.id)) return this.busy.get(sh.id).then(() => this.run(b));
+    const p = (async () => {
+      const m = await this.metaOf(sh);
+      try {
+        // La primera vez se trae todo antes de mirar lo propio, para no pisar lo que ya hay
+        let local = m.started ? this.diff(b, m, true) : null;
+        const pend = new Set((local || []).map(o => o.k + "\n" + o.id));
+        // Quien recién comparte todavía no tiene nada en el servidor
+        const got = await this.pull(b, sh, m, pend).catch(e => { if (e.code === "no_space" && sh.owner && !m.started) return false; throw e; });
+        if (!local) local = this.diff(b, m, false);
+        await this.push(b, sh, m, local);
+        m.started = true; m.ok = Date.now(); this.status[sh.id] = { ok: m.ok };
+        if (this.dev) m.members[this.dev] = { n: sh.name, t: m.ok };
+        await this.saveMeta(sh);
+        // También se guarda si se anotó quién hizo cada movimiento nuevo
+        if (got || local.length) Store.set(KEY, JSON.stringify(S));
+        if (got) this.refresh();
+        return true;
+      } catch (e) {
+        console.warn("Sync", e);
+        this.status[sh.id] = { err: e.code || "error", ok: m.ok };
+        if (m.started && (e.code === "no_space" || e.code === "bad_token")) this.ended(b);
+        throw e;
+      }
+    })().finally(() => this.busy.delete(sh.id));
+    this.busy.set(sh.id, p.catch(() => {}));
+    return p;
+  },
+  ended(b) {
+    const name = b.name; this.forget(b.share); delete b.share; save(); this.refresh();
+    toast(`“${name}” ya no se comparte. Quedó una copia en este teléfono.`);
+  },
+  refresh() {
+    if (document.querySelector("dialog[open]")) { this.dirty = true; return; }
+    this.dirty = false; render();
+  },
+  /* El espacio abierto se actualiza cada 8 segundos; los demás, cada minuto más o menos */
+  tick: 0,
+  async all(every) {
+    if (document.hidden || !SYNC_ON) return;
+    if (this.dirty) this.refresh();
+    const others = !every || ++this.tick % 8 === 0;
+    const list = S.books.filter(b => b.share && (others || b.id === S.active)).sort((a, b) => (b.id === S.active) - (a.id === S.active));
+    for (const b of list) await this.run(b).catch(() => {});
+  },
+  soon() { clearTimeout(this.timer); this.timer = setTimeout(() => this.all(), 700); },
+  async start() {
+    if (!SYNC_ON) return;
+    let d = ""; try { d = await Store.get("pap.dev"); } catch {}
+    if (!d || !/^[A-Za-z0-9_-]{8,40}$/.test(d)) { d = randUrl64(12); Store.set("pap.dev", d); }
+    this.dev = d;
+    syncSoon = () => this.soon();
+    setInterval(() => this.all(true), 8000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) this.soon(); });
+    window.addEventListener("online", () => this.soon());
+    this.all();
+  },
+  who(b) {
+    const m = this.meta[b.share.id], st = this.status[b.share.id] || {};
+    const n = m ? Object.keys(m.members).length : 0;
+    if (st.err === "offline") return "Sin conexión: se manda cuando vuelva internet";
+    return n > 1 ? `${n} teléfonos` : "Esperando que se sumen";
+  },
+};
+
+/* ---------- Compartir un espacio ---------- */
+let SHB = null;
+function openShare(id) {
+  const b = S.books.find(x => x.id === id); if (!b) return;
+  SHB = b.id;
+  if (b.share) return drawShared(b);
+  openSheet(`${sheetHead("Compartir con otros teléfonos")}
+    <p class="note" style="margin-top:-8px">Todos los que tengan el link ven y anotan en “${esc(b.name)}” desde su teléfono. Lo que anota cualquiera les aparece a los demás.</p>
+    <label class="field" style="margin-top:14px"><span>Tu nombre</span><input id="shName" maxlength="30" autocomplete="given-name" value="${esc(S.settings.myName || "")}" placeholder="Ej. Mamá, Juan, Caja 1"></label>
+    <p class="note">Así cada uno sabe quién anotó cada cosa.</p>
+    <div class="feat-n" style="margin:14px 0"><span class="ci" style="--c:#4a8590">${ico("lock")}</span><p><b>Viaja cifrado</b>Solo los teléfonos con el link pueden leerlo. Nosotros no. Tus otros espacios siguen solo en tu teléfono.</p></div>
+    <div class="err" id="shErr"></div>
+    <div class="sheet-foot"><button type="submit" class="btn primary" id="shGo">${ico("users")} Compartir</button></div>`,
+  form => form.onsubmit = e => { e.preventDefault(); startShare(); });
+}
+async function startShare() {
+  const b = S.books.find(x => x.id === SHB); if (!b || b.share) return;
+  const name = $("#shName").value.trim();
+  if (!name) { $("#shErr").textContent = "Poné tu nombre."; return; }
+  const btn = $("#shGo"); btn.disabled = true; btn.textContent = "Preparando…";
+  S.settings.myName = name;
+  b.share = { id: randUrl64(16), key: randUrl64(32), name, owner: true };
+  try { await Sync.run(b); }
+  catch {
+    Sync.forget(b.share); delete b.share; save();
+    if ($("#shErr")) { $("#shErr").textContent = "No se pudo conectar. Revisá que tengas internet y probá de nuevo."; btn.disabled = false; btn.innerHTML = `${ico("users")} Compartir`; }
+    return;
+  }
+  save(); haptic("success"); drawShared(b); render();
+}
+function drawShared(b) {
+  const sh = b.share, m = Sync.meta[sh.id] || { members: {} }, st = Sync.status[sh.id] || {};
+  const people = Object.entries(m.members).sort((x, y) => (y[0] === Sync.dev) - (x[0] === Sync.dev) || x[1].n.localeCompare(y[1].n));
+  const state = st.err === "offline" ? "Sin conexión. Lo que anotes se manda cuando vuelva internet."
+    : st.err ? "No se pudo actualizar. Se vuelve a intentar solo."
+    : m.ok ? `Al día · ${new Date(m.ok).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}` : "Conectando…";
+  openSheet(`${sheetHead(esc(b.name))}
+    <p class="note" style="margin-top:-8px">${state}</p>
+    <div class="field" style="margin-top:14px"><span>Link para sumar a alguien</span><input id="shLink" readonly value="${esc(inviteLink(sh))}"></div>
+    <p class="note">Mandáselo solo a quien quieras: con el link se puede ver y anotar todo en este espacio. En la app de Android: Espacios → “Unirme a un espacio compartido” y pegar el link.</p>
+    <div class="two" style="margin:12px 0 18px"><button type="button" class="btn" data-a="sharecopy">${ico("copy")} Copiar</button><button type="button" class="btn primary" data-a="sharesend">${ico("share")} Mandar</button></div>
+    <div class="group-title">En este espacio</div>
+    <div class="group">${people.length ? people.map(([id, p]) => `<div class="item"><span class="item-ic" style="--c:#7d8189">${ico("users")}</span><span class="lbl">${esc(p.n || "Sin nombre")}${id === Sync.dev ? " (vos)" : ""}<small>${p.t ? `Último cambio: ${new Date(p.t).toLocaleDateString("es", { day: "numeric", month: "short" })}` : ""}</small></span></div>`).join("") : `<div class="item"><span class="lbl">Todavía nadie más</span></div>`}</div>
+    <button type="button" class="btn block" data-a="shareleave" style="margin-top:14px">Dejar este espacio</button>
+    ${sh.owner ? `<button type="button" class="btn danger block" data-a="shareend" style="margin-top:8px">Dejar de compartir para todos</button>
+    <p class="note" style="margin-top:6px">Para sacar a alguien: dejá de compartir y volvé a compartir. Se crea un link nuevo y el viejo deja de andar.</p>` : ""}`);
+}
+async function copyInvite() {
+  const i = $("#shLink"); if (!i) return;
+  try { await navigator.clipboard.writeText(i.value); } catch { i.select(); try { document.execCommand("copy"); } catch {} }
+  haptic(); toast("Link copiado");
+}
+function sendInvite() {
+  const b = S.books.find(x => x.id === SHB); if (!b || !b.share) return;
+  shareText(`Sumate a “${b.name}” en Peso a Peso para anotar los gastos juntos. Abrí este link en el teléfono:\n${inviteLink(b.share)}`, "Espacio compartido");
+}
+async function leaveShare() {
+  const b = S.books.find(x => x.id === SHB); if (!b || !b.share) return;
+  if (!(await ask("Vas a dejar de ver lo que anotan los demás. Lo que hay hasta ahora queda en este teléfono.", "Dejar"))) return;
+  Sync.forget(b.share); delete b.share; save(); closeSheet(); render(); toast("Dejaste el espacio compartido");
+}
+async function endShare() {
+  const b = S.books.find(x => x.id === SHB); if (!b || !b.share) return;
+  if (!(await ask("Nadie más va a poder ver ni anotar en este espacio. A cada uno le queda una copia de lo que había.", "Dejar de compartir"))) return;
+  try { await Sync.api(b.share, "DELETE"); } catch { toast("No se pudo conectar. Probá de nuevo con internet."); return; }
+  Sync.forget(b.share); delete b.share; save(); closeSheet(); render(); toast("Ya no se comparte");
+}
+
+/* ---------- Unirse con un link ---------- */
+let JOIN = null;
+function openJoin(inv) {
+  if (!SYNC_ON) return;
+  JOIN = inv || null;
+  if (JOIN) { const have = S.books.find(b => b.share && b.share.id === JOIN.id); if (have) { switchBook(have.id, true); toast(`Ya estás en “${have.name}”`); return; } }
+  openSheet(`${sheetHead("Unirme a un espacio compartido")}
+    <p class="note" style="margin-top:-8px">${JOIN ? "Te invitaron a anotar gastos juntos en un espacio de Peso a Peso." : "Pegá el link que te mandaron."}</p>
+    ${JOIN ? "" : `<label class="field" style="margin-top:14px"><span>Link de invitación</span><input id="jnLink" placeholder="https://peso-a-peso.github.io/#unir=…" autocomplete="off"></label>`}
+    <label class="field" style="margin-top:14px"><span>Tu nombre</span><input id="jnName" maxlength="30" autocomplete="given-name" value="${esc(S.settings.myName || "")}" placeholder="Ej. Mamá, Juan, Caja 1"></label>
+    <p class="note">Así los demás saben quién anotó cada cosa. Tus otros espacios siguen solo en tu teléfono.</p>
+    <div class="err" id="jnErr"></div>
+    <div class="sheet-foot"><button type="submit" class="btn primary" id="jnGo">Unirme</button></div>`,
+  form => form.onsubmit = e => { e.preventDefault(); doJoin(); });
+}
+async function doJoin() {
+  const inv = JOIN || parseInvite($("#jnLink") && $("#jnLink").value);
+  const name = $("#jnName").value.trim();
+  if (!inv) { $("#jnErr").textContent = "Ese link no es una invitación de Peso a Peso."; return; }
+  if (!name) { $("#jnErr").textContent = "Poné tu nombre."; return; }
+  const have = S.books.find(b => b.share && b.share.id === inv.id);
+  if (have) { switchBook(have.id, true); toast(`Ya estás en “${have.name}”`); return; }
+  const btn = $("#jnGo"); btn.disabled = true; btn.textContent = "Trayendo el espacio…";
+  S.settings.myName = name;
+  const b = { ...newBook("personal", "Espacio compartido"), cats: [], share: { id: inv.id, key: inv.key, name } };
+  S.books.push(b);
+  try { await Sync.run(b); }
+  catch (e) {
+    Sync.forget(b.share); S.books = S.books.filter(x => x !== b); save();
+    if ($("#jnErr")) { $("#jnErr").textContent = e.code === "offline" ? "No se pudo conectar. Revisá que tengas internet y probá de nuevo." : "Este link no anda: puede que ya no se comparta. Pedí uno nuevo."; btn.disabled = false; btn.textContent = "Unirme"; }
+    return;
+  }
+  switchBook(b.id, true); haptic("success"); toast(`Listo, ya estás en “${b.name}”`);
+}
+
+/* =====================================================================
    Arranque
    ===================================================================== */
 document.querySelectorAll("[data-ic]").forEach(s => s.outerHTML = ico(s.dataset.ic));
@@ -5747,6 +6068,15 @@ document.querySelectorAll("[data-ic]").forEach(s => s.outerHTML = ico(s.dataset.
   if (S.settings.onboarded && !S.settings.seen67) { const showNews = () => { if (!$("#lock").hidden || document.querySelector("dialog[open]")) return setTimeout(showNews, 800); S.settings.seen66 = S.settings.seen67 = true; save(); openNews(); }; setTimeout(showNews, 700); }
   syncNotifications();
   fxMaybe();
+  Sync.start();
+  /* Llegó con un link de invitación (al abrir la app o con la app ya abierta) */
+  const invite = () => {
+    const inv = parseInvite(location.hash); if (!inv) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!S.settings.onboarded) PENDING_JOIN = inv;
+    else { const go = () => (!$("#lock").hidden || document.querySelector("dialog[open]")) ? setTimeout(go, 800) : openJoin(inv); setTimeout(go, 500); }
+  };
+  invite(); window.addEventListener("hashchange", invite);
   if (P.SplashScreen) setTimeout(() => P.SplashScreen.hide().catch(() => {}), 150);
   /* Si la app está abierta en otra ventana o pestaña (compu), tomar lo que guardó la otra para no pisarlo */
   window.addEventListener("storage", e => {

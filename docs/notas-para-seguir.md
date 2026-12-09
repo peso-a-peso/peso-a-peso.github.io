@@ -15,6 +15,8 @@ https://github.com/peso-a-peso/peso-a-peso.github.io/releases/download/android/P
 - Modo oscuro en Android: sigue al teléfono al arrancar y con la app abierta (plugin nativo `Tema`).
 
 ## Pendiente
+- **Espacios compartidos (9/12)**: hechos y probados en la rama `claude/espacios-compartidos`, ver `docs/espacios-compartidos.md`.
+  Falta: cuenta gratis de Cloudflare → subir el servidor (`server/README.md`) → poner su dirección en `SYNC_URL` → pasar la rama a `main`.
 - **Logo nuevo**: ver `docs/logo/brief.md`. Conectar Recraft en https://claude.ai/customize/connectors
   (`https://mcp.recraft.ai/mcp`) y abrir una sesión nueva.
 - En el Android virtual (sin placa de video) a veces aparece el cartel de "no responde" al arrancar.

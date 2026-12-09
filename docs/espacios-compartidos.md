@@ -1,6 +1,25 @@
 # Espacios compartidos: varios teléfonos con las mismas cuentas
 
-*Propuesta del 9/12/2026. Todavía no está hecho.*
+*9/12/2026: **hecho y probado**, falta ponerlo en internet. La opción de compartir aparece en la app recién cuando el servidor esté en internet y su dirección esté en `SYNC_URL` (`index.html`). Pasos en `server/README.md`.*
+
+**Cómo quedó:**
+- Ajustes → "Compartir con otros teléfonos", o Espacios → editar → "Compartir con otros teléfonos". Se pone tu nombre y sale un link para mandar por WhatsApp.
+- El que recibe el link lo abre, pone su nombre y listo. En la app de Android: Espacios → "Unirme a un espacio compartido" y pegar el link.
+- Cada movimiento nuevo muestra quién lo anotó.
+- El espacio abierto se actualiza cada 8 segundos y los demás espacios, cada minuto. Sin internet se sigue usando y se manda todo cuando vuelve la conexión.
+- "Dejar este espacio": a vos te queda una copia. "Dejar de compartir para todos": se borra del servidor y a cada uno le queda una copia.
+- Para sacar a alguien: dejar de compartir y volver a compartir. El link viejo deja de andar.
+- Pruebas: `tests/web/compartir.js`, con 3 teléfonos anotando a la vez, sin internet, con un teléfono nuevo y con un negocio de 30 mil ventas. Todas en verde.
+
+**Lo que falta o se puede mejorar:**
+- QR para invitar (por ahora es solo con link).
+- Si dos teléfonos venden el mismo producto al mismo tiempo, el stock puede quedar mal por una unidad, porque gana el último cambio.
+- Permisos por persona (por ejemplo, un empleado que no vea la ganancia).
+- Cuando la app de Android esté en Google Play, que el link abra directamente la app.
+
+---
+
+*Propuesta original:*
 
 ## La idea
 

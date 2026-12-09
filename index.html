@@ -1973,7 +1973,7 @@ function saveDebt() {
   if (!who) { $("#deErr").textContent = "Escribí un nombre."; return; }
   if (!(DE.amount > 0)) { $("#deErr").textContent = "Escribí el monto."; return; }
   const data = { dir: DE.dir, who, amount: DE.amount, date: DE.date, due: DE.due, note: DE.note.trim(), phone: DE.phone || "" };
-  if (DE.id) { const d = S.debts.find(x => x.id === DE.id); Object.assign(d, data); d.paid = Math.min(d.paid, d.amount); }
+  if (DE.id) { const d = S.debts.find(x => x.id === DE.id); if (gone(d)) return; Object.assign(d, data); d.paid = Math.min(d.paid, d.amount); }
   else S.debts.push({ id: uid(), paid: 0, ...data });
   debtDir = DE.dir; save(); closeSheet(); render(); haptic("success"); toast("Pendiente guardado");
 }
@@ -2037,7 +2037,7 @@ function drawBook() {
 function saveBook() {
   BE.name = $("#beName").value.trim();
   if (!BE.name) { $("#beErr").textContent = "Ponele un nombre."; return; }
-  if (BE.id) { Object.assign(S.books.find(b => b.id === BE.id), { name: BE.name, rubro: BE.kind === "business" ? BE.rubro : null }); toast("Espacio guardado"); }
+  if (BE.id) { if (gone(S.books.find(b => b.id === BE.id))) return; Object.assign(S.books.find(b => b.id === BE.id), { name: BE.name, rubro: BE.kind === "business" ? BE.rubro : null }); toast("Espacio guardado"); }
   else { const b = newBook(BE.kind, BE.name, BE.rubro); S.books.push(b); switchBook(b.id, true); toast(`Listo, ya estás en “${b.name}”`); }
   save(); closeSheet(); render();
 }
@@ -2168,6 +2168,7 @@ function saveProd() {
   if (S.products.some(p => p.id !== PE.id && p.name.toLowerCase() === name.toLowerCase())) { $("#peErr").textContent = "Ya tenés un producto con ese nombre."; return; }
   const data = { name, price: PE.price, cost: PE.cost, catId: PE.catId, stock: PE.stock, min: PE.min, fav: PE.fav };
   let id = PE.id;
+  if (id && gone(prodById(id))) return;
   if (id) Object.assign(prodById(id), data); else { id = uid(); S.products.push({ id, ...data }); }
   save(); haptic("success");
   if (prodFrom === "pos" && CART) { CART.lines[id] = (CART.lines[id] || 0) + (PE.id ? 0 : 1); drawPos(); toast("Producto guardado"); return; }
@@ -2303,7 +2304,7 @@ function saveGexp() {
   if (!(GX.amount > 0)) { $("#gxErr").textContent = "Escribí el monto."; return; }
   if (!GX.split.length) { $("#gxErr").textContent = "Elegí entre quiénes se divide."; return; }
   const data = { date: GX.date, desc: GX.desc.trim() || "Gasto", amount: GX.amount, paidBy: GX.paidBy, split: g.members.map(m => m.id).filter(id => GX.split.includes(id)) };
-  if (GX.id) Object.assign(g.exps.find(x => x.id === GX.id), data);
+  if (GX.id) { if (gone(g.exps.find(x => x.id === GX.id))) return; Object.assign(g.exps.find(x => x.id === GX.id), data); }
   else {
     const e = { id: uid(), ...data }; g.exps.push(e);
     const mine = shares(e)[g.me];
@@ -2452,6 +2453,7 @@ function saveAcct() {
   const initial = isNaN(AE.initial) || AE.initial == null ? 0 : AE.initial;
   // Un medio de pago va a una sola cuenta
   S.accts.forEach(x => { if (x.id !== AE.id) x.pays = (x.pays || []).filter(p => !AE.pays.includes(p)); });
+  if (AE.id && gone(acctById(AE.id))) return;
   if (AE.id) Object.assign(acctById(AE.id), { name, initial, pays: AE.pays });
   else S.accts.push({ id: uid(), name, kind: AE.kind, initial, pays: AE.pays, color: AE.color || ACCT_COLORS[AE.kind], since: today(), excl: S.tx.filter(t => t.date === today()).map(t => t.id) });
   save(); closeSheet(); render(); haptic("success"); toast("Cuenta guardada");
@@ -3007,6 +3009,8 @@ function openSheet(html, onOpen) {
   if (onOpen) onOpen(sheet.querySelector("form"));
 }
 const closeSheet = () => sheet.open && sheet.close();
+/* Lo que se estaba editando ya no existe (se borró en otro teléfono o con "Deshacer"): avisar en vez de fallar */
+const gone = x => { if (x) return false; closeSheet(); render(); toast("Eso se borró mientras lo editabas"); return true; };
 const sheetHead = t => `<div class="sheet-head"><h3>${t}</h3><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico("x")}</button></div>`;
 
 /* ---------- Movimiento ---------- */
@@ -3129,7 +3133,7 @@ function saveTx(more) {
   }
   if (TX.acct) data.acct = TX.acct;
   if (TX.editing) {
-    const e = S.tx.find(x => x.id === TX.editing); delete e.fx; delete e.acct; Object.assign(e, data);
+    const e = S.tx.find(x => x.id === TX.editing); if (gone(e)) return; delete e.fx; delete e.acct; Object.assign(e, data);
     const r = TX.recId && S.rec.find(x => x.id === TX.recId);
     if (r && $("#txApplyRec") && $("#txApplyRec").checked) { Object.assign(r, { amount: data.amount, catId: data.catId, desc: data.desc, type: data.type }); syncNotifications(); }
   }
@@ -3202,7 +3206,7 @@ function saveCat() {
   if (!name) { $("#ceErr").textContent = "Ponele un nombre."; return; }
   if (S.cats.some(c => c.type === CE.type && c.id !== CE.id && c.name.toLowerCase() === name.toLowerCase())) { $("#ceErr").textContent = "Ya existe una categoría con ese nombre."; return; }
   CE.name = name;
-  if (CE.id) Object.assign(S.cats.find(c => c.id === CE.id), CE);
+  if (CE.id) { if (gone(S.cats.find(c => c.id === CE.id))) return; Object.assign(S.cats.find(c => c.id === CE.id), CE); }
   else S.cats.push({ ...CE, id: uid() });
   save(); closeSheet(); render(); toast("Categoría guardada");
 }
@@ -3244,7 +3248,7 @@ function saveGoal() {
   if (!(target > 0)) { $("#geErr").textContent = "Indicá cuánto querés ahorrar."; return; }
   Object.assign(GE, { name, target, deadline: $("#geDeadline").value });
   if (!GE.id) { const s = parseAmount($("#geSaved").value); GE.saved = s > 0 ? s : 0; S.goals.push({ ...GE, id: uid() }); }
-  else Object.assign(S.goals.find(g => g.id === GE.id), GE);
+  else { if (gone(S.goals.find(g => g.id === GE.id))) return; Object.assign(S.goals.find(g => g.id === GE.id), GE); }
   save(); closeSheet(); render(); haptic("success"); toast("Meta guardada");
 }
 
@@ -3264,7 +3268,7 @@ function openRec(id) {
     e.preventDefault();
     const amount = parseAmount($("#reAmount").value), day = Math.min(31, Math.max(1, parseInt($("#reDay").value) || 1));
     if (!(amount > 0)) return;
-    const r = S.rec.find(x => x.id === RE.id);
+    const r = S.rec.find(x => x.id === RE.id); if (gone(r)) return;
     Object.assign(r, { amount, day, desc: $("#reDesc").value.trim(), catId: RE.catId });
     save(); syncNotifications(); closeSheet(); render(); toast("Pago mensual actualizado");
   });
@@ -4667,7 +4671,7 @@ function saveUsd() {
   if (UE.kind === "sell" && !UE.id && a > usdStats().held + .001) { $("#ueErr").textContent = `Tenés US$ ${fmtUsd(usdStats().held)} anotados.`; return; }
   const rec = { id: UE.id || uid(), date: d || today(), amt: UE.kind === "buy" ? a : -a, rate: r, note: $("#ueNote").value.trim() };
   S.usd = S.usd || [];
-  if (UE.id) Object.assign(S.usd.find(y => y.id === UE.id), rec); else S.usd.push(rec);
+  if (UE.id) { if (gone(S.usd.find(y => y.id === UE.id))) return; Object.assign(S.usd.find(y => y.id === UE.id), rec); } else S.usd.push(rec);
   save(); closeSheet(); render(); haptic("success"); toast(UE.kind === "buy" ? `Compra de US$ ${fmtUsd(a)} anotada` : `Venta de US$ ${fmtUsd(a)} anotada`);
 }
 

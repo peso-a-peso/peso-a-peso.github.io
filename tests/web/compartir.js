@@ -110,6 +110,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await B.screenshot({ path: '/tmp/claude-0/s/468122620216/scratchpad/compartir-B.png' });
   await B.keyboard.press('Escape');
 
+  // B está editando un gasto que A borra: B no se rompe al guardar
+  const victim = await B.evaluate(() => { const t = S.tx[2]; openTx(t.id); return t.id; });
+  await A.evaluate(id => { S.tx = S.tx.filter(t => t.id !== id); save(); }, victim);
+  await sleep(1000); await syncAll([A]); await syncAll([B]);
+  await B.evaluate(() => document.querySelector('dialog[open] form').requestSubmit());
+  await sleep(300);
+  ok(await B.evaluate(id => !S.tx.some(t => t.id === id) && document.querySelector('#toast').textContent.includes('se borró'), victim), 'B guarda un gasto que A borró mientras lo editaba: avisa y no se rompe');
+
   // Teléfono nuevo: instala desde el link, hace la bienvenida y se une
   const N = await phone('N'); await N.goto(BASE + '#unir=' + link.split('#unir=')[1]);
   await N.waitForFunction(() => typeof S !== 'undefined' && !document.querySelector('#onb').hidden);

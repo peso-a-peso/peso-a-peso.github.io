@@ -20,7 +20,7 @@ https://github.com/peso-a-peso/peso-a-peso.github.io/releases/download/android/P
 - En el Android virtual (sin placa de video) a veces aparece el cartel de "no responde" al arrancar.
   Confirmar en un teléfono real que no pase.
 - Probar en teléfonos reales (iPhone y Android) una semana. Mensajes de WhatsApp en `docs/difusion/mensajes-whatsapp.md`.
-- Mail de contacto: `CONTACT` en `index.html` y la sección comentada en `privacidad.html`.
+- ~~Mail de contacto~~: hecho el 10/12/2026, soporte.pesoapeso@gmail.com (en `CONTACT` de `index.html` y en `privacidad.html`).
 - Google Play: cuenta (USD 25), clave definitiva (secretos KEYSTORE_* del workflow), prueba cerrada 12 personas / 14 días.
 - App Store de iPhone: más adelante (USD 99/año).
 

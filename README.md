@@ -16,8 +16,8 @@ Tus datos quedan en tu teléfono: no hay cuentas ni servidores. Ver [privacidad 
 
 Se publica sola con GitHub Pages desde la rama `main`.
 
-## Pendiente antes de lanzar en tiendas
+## Contacto
 
-- Completar el mail de contacto en `index.html` (constante `CONTACT`) y en `privacidad.html`.
+soporte.pesoapeso@gmail.com
 
 © 2026 Peso a Peso. Todos los derechos reservados.

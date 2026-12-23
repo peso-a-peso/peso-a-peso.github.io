@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { Object.assign(S.settings, { currency: 'ARS', onboarded: true, seen66: true, seen67: true, seenHome2: true }); sampleState(); save(); });
   await p.reload(); await p.waitForTimeout(800);
   for (const t of ['home', 'tx', 'stats', 'settings']) { await p.evaluate(t => { R = { tab: t, sub: null }; render(); }, t); await p.waitForTimeout(250); }
-  console.log('footer:', await p.evaluate(() => [...document.querySelectorAll('.note')].map(n => n.textContent).find(t => t.includes('6.8'))));
+  console.log('footer:', await p.evaluate(() => [...document.querySelectorAll('.note')].map(n => n.textContent).find(t => /Peso a Peso \d/.test(t))));
   await p.click('[data-a="privacy"]'); await p.waitForTimeout(400);
   console.log('privacy:', await p.evaluate(() => document.querySelector('dialog[open] h3').textContent + ' | legal=' + document.querySelector('dialog[open]').textContent.includes('Aviso legal') + ' | contacto=' + document.querySelector('dialog[open]').textContent.includes('Contacto')));
   await p.screenshot({ path: 'gh-priv.png' });

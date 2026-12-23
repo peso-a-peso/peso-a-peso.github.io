@@ -1,7 +1,7 @@
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  const prep = async p => { p.on('pageerror', e => errs.push(e.message)); await p.goto('http://127.0.0.1:8770/'); await p.waitForTimeout(500); await p.evaluate(() => { Object.assign(S.settings, { onboarded: true, seen66: true, seen67: true, seenHome2: true }); sampleState(); save(); }); await p.reload(); await p.waitForTimeout(700); };
+  const prep = async p => { p.on('pageerror', e => errs.push(e.message)); await p.goto('http://127.0.0.1:8770/'); await p.waitForTimeout(500); await p.evaluate(() => { Object.assign(S.settings, { onboarded: true, cookieOk: true, seen66: true, seen67: true, seenHome2: true }); sampleState(); save(); }); await p.reload(); await p.waitForTimeout(700); };
   // Android en Chrome
   const a = await (await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 })).newPage(); await prep(a);
   console.log('android:', await a.evaluate(() => document.querySelector('.store-tip')?.innerText.replace(/\s+/g, ' ').slice(0, 90)), await a.evaluate(() => document.querySelector('.store-tip a')?.href));
